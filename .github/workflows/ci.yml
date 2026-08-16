@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm typecheck
+
+      - run: pnpm lint
+
+      - run: pnpm test
+
+      # Build last: it is the slowest step, and a type or lint failure should
+      # surface before waiting on it.
+      - run: pnpm build
+        env:
+          # Build-time only. The app reads real values at runtime; these just
+          # satisfy validation so the build can complete.
+          DATABASE_URL: postgres://user:pass@localhost:5432/db
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+          BETTER_AUTH_SECRET: ci-placeholder-secret-at-least-32-chars
+          BETTER_AUTH_URL: http://localhost:3000
+          GOOGLE_CLIENT_ID: ci
+          GOOGLE_CLIENT_SECRET: ci
+          AWS_ACCESS_KEY_ID: ci
+          AWS_SECRET_ACCESS_KEY: ci
+          ARCJET_KEY: ci
+          RESEND_API_KEY: ci
+          RESEND_FROM_EMAIL: ci@example.com

@@ -1,0 +1,12 @@
+# pnpm 11 reads settings from here rather than the "pnpm" field in package.json.
+# sharp downloads its native image binaries, esbuild fetches its platform binary,
+# and unrs-resolver backs eslint module resolution — all three need their install
+# scripts. @sentry/cli is only needed for source-map upload. core-js and msw just
+# print postinstall notices, so they stay off.
+allowBuilds:
+  "@sentry/cli": true
+  core-js: false
+  esbuild: true
+  msw: false
+  sharp: true
+  unrs-resolver: true

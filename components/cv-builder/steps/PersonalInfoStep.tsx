@@ -1,0 +1,178 @@
+// components/cv-builder/steps/PersonalInfoStep.tsx
+"use client";
+
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { personalInfoSchema } from "@/lib/validations/cv";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent } from "@/components/ui/card";
+import type { CVFormData, PersonalInfo } from "@/lib/types/cv";
+import { useEffect } from "react";
+
+interface PersonalInfoStepProps {
+  data: Partial<CVFormData>;
+  onChange: (data: Partial<CVFormData>) => void;
+}
+
+export function PersonalInfoStep({ data, onChange }: PersonalInfoStepProps) {
+  const {
+    register,
+    watch,
+    formState: { errors },
+  } = useForm<PersonalInfo>({
+    resolver: zodResolver(personalInfoSchema),
+    defaultValues: data.personalInfo || {
+      fullName: "",
+      email: "",
+      phone: "",
+      location: "",
+      linkedIn: "",
+      website: "",
+      github: "",
+    },
+  });
+
+  // Watch all fields and update parent on change
+  const formData = watch();
+
+  useEffect(() => {
+    onChange({ personalInfo: formData });
+  }, [formData, onChange]);
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardContent className="p-6 space-y-6">
+          {/* Basic Info */}
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="fullName">
+                Full Name <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="fullName"
+                placeholder="John Doe"
+                {...register("fullName")}
+              />
+              {errors.fullName && (
+                <p className="text-sm text-destructive mt-1">
+                  {errors.fullName.message}
+                </p>
+              )}
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="email">
+                  Email <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="john@example.com"
+                  {...register("email")}
+                />
+                {errors.email && (
+                  <p className="text-sm text-destructive mt-1">
+                    {errors.email.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <Label htmlFor="phone">
+                  Phone <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="phone"
+                  type="tel"
+                  placeholder="+254712345678"
+                  {...register("phone")}
+                />
+                {errors.phone && (
+                  <p className="text-sm text-destructive mt-1">
+                    {errors.phone.message}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="location">
+                Location <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="location"
+                placeholder="Nairobi, Kenya"
+                {...register("location")}
+              />
+              {errors.location && (
+                <p className="text-sm text-destructive mt-1">
+                  {errors.location.message}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Online Presence */}
+          <div className="space-y-4 pt-4 border-t">
+            <div>
+              <h3 className="font-semibold mb-2">Online Presence (Optional)</h3>
+              <p className="text-sm text-muted-foreground">
+                Add links to your professional profiles
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="linkedIn">LinkedIn</Label>
+                <Input
+                  id="linkedIn"
+                  type="url"
+                  placeholder="https://linkedin.com/in/johndoe"
+                  {...register("linkedIn")}
+                />
+                {errors.linkedIn && (
+                  <p className="text-sm text-destructive mt-1">
+                    {errors.linkedIn.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <Label htmlFor="website">Website/Portfolio</Label>
+                <Input
+                  id="website"
+                  type="url"
+                  placeholder="https://johndoe.com"
+                  {...register("website")}
+                />
+                {errors.website && (
+                  <p className="text-sm text-destructive mt-1">
+                    {errors.website.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <Label htmlFor="github">GitHub</Label>
+                <Input
+                  id="github"
+                  type="url"
+                  placeholder="https://github.com/johndoe"
+                  {...register("github")}
+                />
+                {errors.github && (
+                  <p className="text-sm text-destructive mt-1">
+                    {errors.github.message}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

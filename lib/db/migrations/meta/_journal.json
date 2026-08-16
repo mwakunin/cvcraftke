@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1786866768688,
+      "tag": "0000_broad_chat",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1786869063668,
+      "tag": "0001_concerned_rawhide_kid",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1786880631302,
+      "tag": "0002_magical_grim_reaper",
+      "breakpoints": true
+    }
+  ]
+}
