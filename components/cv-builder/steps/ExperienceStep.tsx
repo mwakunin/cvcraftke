@@ -19,7 +19,9 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { nanoid } from "nanoid";
+import { messageOf, request } from "@/lib/request";
 import type { CVFormData, Experience } from "@/lib/types/cv";
+import type { ExperienceSuggestions } from "@/lib/validations/ai";
 
 interface ExperienceStepProps {
   data: Partial<CVFormData>;
@@ -33,11 +35,8 @@ export function ExperienceStep({ data, onChange }: ExperienceStepProps) {
   );
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isEnhancing, setIsEnhancing] = useState(false);
-  const [enhanceSuggestions, setEnhanceSuggestions] = useState<{
-    results: string[];
-    responsibility: string[];
-    balanced: string[];
-  } | null>(null);
+  const [enhanceSuggestions, setEnhanceSuggestions] =
+    useState<ExperienceSuggestions | null>(null);
 
   const handleAdd = () => {
     const newExperience: Experience = {
@@ -71,34 +70,21 @@ export function ExperienceStep({ data, onChange }: ExperienceStepProps) {
   };
 
   const handleEnhance = async (exp: Experience) => {
-    if (!exp.description || exp.description.length < 10) {
-      toast.error("Please write a description first");
-      return;
-    }
-
     setIsEnhancing(true);
     setEnhanceSuggestions(null);
 
     try {
-      const response = await fetch("/api/ai/enhance-experience", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          description: exp.description,
-          position: exp.position,
-          company: exp.company,
-        }),
-      });
-
-      if (response.ok) {
-        const result = await response.json();
-        setEnhanceSuggestions(result.suggestions);
-        toast.success("AI suggestions generated!");
-      } else {
-        toast.error("Failed to enhance description");
-      }
-    } catch {
-      toast.error("An error occurred");
+      setEnhanceSuggestions(
+        await request<ExperienceSuggestions>("/api/ai/enhance-experience", {
+          body: {
+            description: exp.description,
+            position: exp.position,
+            company: exp.company,
+          },
+        })
+      );
+    } catch (error) {
+      toast.error(messageOf(error));
     } finally {
       setIsEnhancing(false);
     }

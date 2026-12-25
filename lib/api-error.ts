@@ -92,7 +92,9 @@ export function handleApiError(error: unknown): NextResponse {
 
     // Don't expose internal error messages in production
     const isDev = process.env.NODE_ENV === "development";
-    const message = isDev ? error.message : "Internal server error";
+    const message = isDev
+      ? error.message
+      : "Something went wrong. Try again in a few minutes.";
 
     return NextResponse.json(
       {
