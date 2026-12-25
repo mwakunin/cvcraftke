@@ -1,17 +1,10 @@
 import { z } from "zod";
 import { PORTFOLIO_FONTS, PORTFOLIO_THEMES } from "@/lib/portfolio";
 import { isReservedName, PORTFOLIO_NAME } from "@/lib/portfolio-url";
+import { optionalText } from "./text";
 
 export const SEO_TITLE_MAX = 60;
 export const SEO_DESCRIPTION_MAX = 160;
-
-const optionalText = (max: number, label: string) =>
-  z
-    .string()
-    .trim()
-    .max(max, `Keep the ${label} under ${max} characters`)
-    .nullable()
-    .transform((text) => text || null);
 
 export const portfolioSchema = z.strictObject({
   cvId: z.uuid("Choose a CV"),

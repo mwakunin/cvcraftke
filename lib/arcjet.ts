@@ -33,12 +33,16 @@ export const aiRateLimiter = tokenBucket({
   capacity: 3,
 });
 
-/** Free tier: 1 cover letter per week, as advertised. */
-export const coverLetterRateLimiter = tokenBucket({
+/**
+ * Free tier: tries at a cover letter, whether or not they work. The advertised
+ * one a week is counted in app/api/cover-letter/route.ts, since a bucket can't
+ * give back what a failed generation took.
+ */
+export const coverLetterAttemptLimiter = tokenBucket({
   mode: "LIVE",
-  refillRate: 1,
-  interval: 604_800,
-  capacity: 1,
+  refillRate: 5,
+  interval: 86_400,
+  capacity: 5,
 });
 
 /** Paid tiers: generous ceiling, still bounded to contain runaway cost. */
