@@ -325,7 +325,7 @@ request the server makes to an outside service to `stand-ins.ts`, which answers 
 Resend (an inbox the test can read). Every setting in your `.env` files is blanked, so they can't
 reach a real service. They use the Chrome or Chromium already installed, need ports 3100 and 3101,
 and fail on any error in the browser console. They build into `.next/browser-tests`, so `pnpm dev`
-can stay running. Each run compiles every page again: seconds in CI, minutes on a slow disk.
+can stay running. Each run compiles every page again: a minute in CI, more on a slow disk.
 
 CI runs typecheck, lint, test, and build on every pull request.
 
