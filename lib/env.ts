@@ -70,7 +70,10 @@ const envSchema = z.object({
 });
 
 // Parse environment variables with better error messages
-const parsed = envSchema.safeParse(process.env);
+// `S3_PUBLIC_URL=` left blank, as in .env.example, means "not set", not a bad URL.
+const parsed = envSchema.safeParse(
+  Object.fromEntries(Object.entries(process.env).filter(([, value]) => value))
+);
 
 if (!parsed.success) {
   console.error("❌ Invalid environment variables:");
