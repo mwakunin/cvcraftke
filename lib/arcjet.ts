@@ -13,6 +13,16 @@ export const aj = arcjet({
 });
 
 /**
+ * For pages anyone can open. There is no user to count by, so its rules count
+ * by visitor IP. Counting by portfolio, as these once did, let one visitor use
+ * up the allowance and lock everybody else out.
+ */
+export const publicAj = arcjet({
+  key: process.env.ARCJET_KEY!,
+  rules: [shield({ mode: "LIVE" })],
+});
+
+/**
  * Free tier: 3 AI suggestions per day — the number advertised on the pricing
  * page (FREE_TIER_LIMITS.aiSuggestionsPerDay in lib/plans.ts).
  */
@@ -62,12 +72,20 @@ export const paymentRateLimiter = tokenBucket({
   capacity: 5,
 });
 
-/** Public analytics tracking — cheap, so a fairly generous ceiling. */
-export const publicRateLimiter = tokenBucket({
+/** Portfolio view counting — cheap, so a fairly generous ceiling. */
+export const portfolioViewRateLimiter = tokenBucket({
   mode: "LIVE",
   refillRate: 20,
   interval: 60,
   capacity: 30,
+});
+
+/** CV downloads from a portfolio — each one renders a PDF. */
+export const resumeRateLimiter = tokenBucket({
+  mode: "LIVE",
+  refillRate: 10,
+  interval: 3_600,
+  capacity: 10,
 });
 
 /** Public contact form — sends email, so keep this tight. */

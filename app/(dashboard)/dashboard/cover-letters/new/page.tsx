@@ -10,7 +10,7 @@ import { eq, desc } from "drizzle-orm";
 import { CoverLetterForm } from "@/components/cover-letter/CoverLetterForm";
 
 export const metadata: Metadata = {
-  title: "Generate Cover Letter | CVCraft",
+  title: "Generate Cover Letter",
 };
 
 export default async function NewCoverLetterPage() {

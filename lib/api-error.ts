@@ -14,9 +14,36 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * One sentence a user can act on. Our own schema messages already are; Zod's
+ * built-in ones ("expected string, received undefined") are not, so those
+ * become the name of the field to look at.
+ */
+function describeIssue(issue: ZodError["issues"][number] | undefined): string {
+  if (!issue) return "Check the details and try again";
+
+  const field = issue.path.findLast((part) => typeof part === "string");
+  const builtIn = /^(Invalid input|Invalid option|Too |Unrecognized)/.test(
+    issue.message
+  );
+  if (!builtIn || !field) return issue.message;
+
+  const label = field.replace(/([A-Z])/g, " $1").toLowerCase();
+  return `Check the ${label} and try again`;
+}
+
+/** Drizzle wraps the driver's error, so the Postgres code is on `cause`. */
+export function isUniqueViolation(error: unknown): boolean {
+  const { code, cause } = (error ?? {}) as { code?: unknown; cause?: unknown };
+  return code === "23505" || (cause !== undefined && isUniqueViolation(cause));
+}
+
 export function handleApiError(error: unknown): NextResponse {
-  // Log error to console
-  console.error("API Error:", error);
+  // An expected refusal (not signed in, not found, bad input) isn't a fault.
+  const expected =
+    error instanceof ZodError ||
+    (error instanceof ApiError && error.statusCode < 500);
+  if (!expected) console.error("API Error:", error);
 
   // Validation errors (Zod)
   if (error instanceof ZodError) {
@@ -27,7 +54,7 @@ export function handleApiError(error: unknown): NextResponse {
 
     return NextResponse.json(
       {
-        error: "Validation failed",
+        error: describeIssue(error.issues[0]),
         code: "VALIDATION_ERROR",
         details: formattedErrors,
       },
@@ -37,9 +64,7 @@ export function handleApiError(error: unknown): NextResponse {
 
   // Custom API errors
   if (error instanceof ApiError) {
-    Sentry.captureException(error, {
-      level: error.statusCode >= 500 ? "error" : "warning",
-    });
+    if (!expected) Sentry.captureException(error);
 
     return NextResponse.json(
       {
@@ -51,10 +76,10 @@ export function handleApiError(error: unknown): NextResponse {
   }
 
   // Database errors
-  if (error instanceof Error && error.message.includes("unique constraint")) {
+  if (isUniqueViolation(error)) {
     return NextResponse.json(
       {
-        error: "Resource already exists",
+        error: "That already exists",
         code: "DUPLICATE_RESOURCE",
       },
       { status: 409 }
@@ -106,7 +131,9 @@ export async function validateBody<T>(
   req: Request,
   schema: { parse: (data: unknown) => T }
 ): Promise<T> {
-  const body = await req.json();
+  const body = await req.json().catch(() => {
+    throw Errors.BadRequest("The request could not be read");
+  });
   return schema.parse(body);
 }
 

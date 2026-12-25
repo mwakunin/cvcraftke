@@ -23,8 +23,8 @@ export default async function DashboardLayout({
 
   return (
     <div className="flex min-h-screen">
-      <DashboardSidebar user={session.user} userTier={userTier} />
-      <div className="flex-1 flex flex-col">
+      <DashboardSidebar userTier={userTier} />
+      <div className="flex min-w-0 flex-1 flex-col">
         <DashboardNav user={session.user} userTier={userTier} />
         <main className="flex-1 p-6 lg:p-8">{children}</main>
       </div>

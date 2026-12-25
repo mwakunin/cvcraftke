@@ -10,7 +10,7 @@ export function QuickActions() {
   const actions = [
     {
       title: "Create New CV",
-      description: "Start from scratch or import data",
+      description: "Pick a design and fill it in",
       icon: Icons.filePlus,
       href: "/dashboard/cvs/new",
       color: "text-blue-500",
@@ -18,17 +18,17 @@ export function QuickActions() {
     },
     {
       title: "Generate Cover Letter",
-      description: "AI-powered personalized letters",
+      description: "Written for the job you want",
       icon: Icons.mailPlus,
       href: "/dashboard/cover-letters/new",
       color: "text-green-500",
       bgColor: "bg-green-500/10",
     },
     {
-      title: "Browse Templates",
-      description: "Choose from 15+ designs",
-      icon: Icons.layout,
-      href: "/dashboard/templates",
+      title: "Check a CV",
+      description: "Score it the way ATS software reads it",
+      icon: Icons.target,
+      href: "/dashboard/cvs",
       color: "text-purple-500",
       bgColor: "bg-purple-500/10",
     },
@@ -53,11 +53,13 @@ export function QuickActions() {
       <CardContent>
         <div className="grid sm:grid-cols-2 gap-4">
           {actions.map((action) => (
-            <Link key={action.title} href={action.href}>
-              <Button
-                variant="outline"
-                className="w-full h-auto p-4 flex flex-col items-start gap-3 hover:border-primary"
-              >
+            <Button
+              key={action.title}
+              asChild
+              variant="outline"
+              className="h-auto w-full flex-col items-start gap-3 whitespace-normal p-4 hover:border-primary"
+            >
+              <Link href={action.href}>
                 <div className={`${action.bgColor} p-2 rounded-lg`}>
                   <action.icon className={`h-5 w-5 ${action.color}`} />
                 </div>
@@ -67,8 +69,8 @@ export function QuickActions() {
                     {action.description}
                   </p>
                 </div>
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           ))}
         </div>
       </CardContent>

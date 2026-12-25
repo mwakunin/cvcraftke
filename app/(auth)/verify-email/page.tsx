@@ -5,7 +5,7 @@ import { Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
-  title: "Verify Email | CVCraft",
+  title: "Verify Email",
   description: "Verify your email address",
 };
 

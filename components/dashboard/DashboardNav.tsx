@@ -16,6 +16,7 @@ import { handleSignOut } from "@/lib/auth/client";
 import Link from "next/link";
 import type { Session } from "@/lib/auth/auth";
 import { Badge } from "@/components/ui/badge";
+import { PRIMARY_NAVIGATION, SECONDARY_NAVIGATION } from "./navigation";
 
 interface DashboardNavProps {
   user: Session["user"];
@@ -36,37 +37,35 @@ export function DashboardNav({ user, userTier }: DashboardNavProps) {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="flex h-16 items-center justify-between px-6 lg:px-8">
-        {/* Mobile menu button */}
-        <Button variant="ghost" size="icon" className="lg:hidden">
-          <Icons.menu className="h-5 w-5" />
-        </Button>
-
-        {/* Search */}
-        <div className="flex-1 max-w-md hidden md:block">
-          <div className="relative">
-            <Icons.search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <input
-              type="search"
-              placeholder="Search CVs, templates..."
-              className="w-full pl-10 pr-4 py-2 rounded-lg border bg-muted/50 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-            />
-          </div>
-        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="lg:hidden"
+              aria-label="Menu"
+            >
+              <Icons.menu className="h-5 w-5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-56">
+            {PRIMARY_NAVIGATION.map((item) => (
+              <NavigationItem key={item.href} {...item} />
+            ))}
+            <DropdownMenuSeparator />
+            {SECONDARY_NAVIGATION.map((item) => (
+              <NavigationItem key={item.href} {...item} />
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         {/* Right side */}
-        <div className="flex items-center gap-4">
-          {/* Quick actions */}
-          <Link href="/dashboard/cvs/new">
-            <Button>
+        <div className="ml-auto flex items-center gap-4">
+          <Button asChild>
+            <Link href="/dashboard/cvs/new">
               <Icons.plus className="mr-2 h-4 w-4" />
               New CV
-            </Button>
-          </Link>
-
-          {/* Notifications */}
-          <Button variant="ghost" size="icon" className="relative">
-            <Icons.bell className="h-5 w-5" />
-            <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-primary" />
+            </Link>
           </Button>
 
           {/* User menu */}
@@ -138,5 +137,20 @@ export function DashboardNav({ user, userTier }: DashboardNavProps) {
         </div>
       </div>
     </header>
+  );
+}
+
+function NavigationItem({
+  name,
+  href,
+  icon: Icon,
+}: (typeof PRIMARY_NAVIGATION)[number]) {
+  return (
+    <DropdownMenuItem asChild>
+      <Link href={href} className="cursor-pointer">
+        <Icon className="mr-2 h-4 w-4" />
+        {name}
+      </Link>
+    </DropdownMenuItem>
   );
 }

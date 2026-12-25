@@ -12,7 +12,7 @@ import Link from "next/link";
 import { CVsList } from "@/components/cv/CVsList";
 
 export const metadata: Metadata = {
-  title: "My CVs | CVCraft",
+  title: "My CVs",
 };
 
 export default async function CVsPage() {

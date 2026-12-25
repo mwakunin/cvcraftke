@@ -1,111 +1,76 @@
 // app/api/portfolio/[id]/route.ts
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth/auth";
+import { NextRequest } from "next/server";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { portfolios } from "@/lib/db/schema";
-import { eq, and } from "drizzle-orm";
-import { z } from "zod";
+import {
+  Errors,
+  handleApiError,
+  requireAuth,
+  successResponse,
+  validateBody,
+} from "@/lib/api-error";
+import { assertOwnsCv, saveWithUniqueName } from "@/lib/portfolio-access";
+import { isPaidUser } from "@/lib/subscription";
+import { portfolioUpdateSchema } from "@/lib/validations/portfolio";
 
-/**
- * Allowlist of client-editable portfolio fields. Without this, the raw body was
- * spread straight into the UPDATE, letting a client set `views`, `userId`, or
- * `customDomain` directly.
- */
-const portfolioUpdateSchema = z
-  .object({
-    theme: z.string().min(1).max(50),
-    primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Invalid hex colour"),
-    fontFamily: z.string().min(1).max(100),
-    showContactForm: z.boolean(),
-    showSocialLinks: z.boolean(),
-    showResume: z.boolean(),
-    isPublished: z.boolean(),
-    seoTitle: z.string().max(200).nullable(),
-    seoDescription: z.string().max(500).nullable(),
-  })
-  .partial()
-  .strict();
+type RouteContext = { params: Promise<{ id: string }> };
 
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function PATCH(req: NextRequest, { params }: RouteContext) {
   try {
+    const session = await requireAuth(req.headers);
     const { id } = await params;
-    const session = await auth.api.getSession({ headers: req.headers });
+    const updates = await validateBody(req, portfolioUpdateSchema);
 
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const parsed = portfolioUpdateSchema.safeParse(await req.json());
-
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: "Invalid update", details: parsed.error.issues },
-        { status: 400 }
-      );
-    }
-
-    // Update portfolio
-    const [updated] = await db
-      .update(portfolios)
-      .set({
-        ...parsed.data,
-        updatedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(portfolios.id, id),
-          eq(portfolios.userId, session.user.id)
-        )
-      )
-      .returning();
-
-    if (!updated) {
-      return NextResponse.json(
-        { error: "Portfolio not found" },
-        { status: 404 }
-      );
-    }
-
-    return NextResponse.json({ success: true, portfolio: updated });
-  } catch (error) {
-    console.error("Error updating portfolio:", error);
-    return NextResponse.json(
-      { error: "Failed to update portfolio" },
-      { status: 500 }
+    const mine = and(
+      eq(portfolios.id, id),
+      eq(portfolios.userId, session.user.id)
     );
+    const [current] = await db
+      .select({ isPublished: portfolios.isPublished })
+      .from(portfolios)
+      .where(mine);
+    if (!current) throw Errors.NotFound("Portfolio");
+
+    // Going online is the paid part. Taking a page down never is.
+    if (
+      updates.isPublished &&
+      !current.isPublished &&
+      !(await isPaidUser(session.user.id))
+    ) {
+      throw Errors.Forbidden("Publishing a portfolio needs Premium");
+    }
+    if (updates.cvId) await assertOwnsCv(session.user.id, updates.cvId);
+
+    await saveWithUniqueName(() =>
+      db
+        .update(portfolios)
+        .set({ ...updates, updatedAt: new Date() })
+        .where(mine)
+    );
+
+    return successResponse({ id });
+  } catch (error) {
+    return handleApiError(error);
   }
 }
 
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function DELETE(req: NextRequest, { params }: RouteContext) {
   try {
+    const session = await requireAuth(req.headers);
     const { id } = await params;
-    const session = await auth.api.getSession({ headers: req.headers });
 
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    await db
+    const deleted = await db
       .delete(portfolios)
       .where(
-        and(
-          eq(portfolios.id, id),
-          eq(portfolios.userId, session.user.id)
-        )
-      );
+        and(eq(portfolios.id, id), eq(portfolios.userId, session.user.id))
+      )
+      .returning({ id: portfolios.id });
 
-    return NextResponse.json({ success: true });
+    if (deleted.length === 0) throw Errors.NotFound("Portfolio");
+
+    return successResponse({ id });
   } catch (error) {
-    console.error("Error deleting portfolio:", error);
-    return NextResponse.json(
-      { error: "Failed to delete portfolio" },
-      { status: 500 }
-    );
+    return handleApiError(error);
   }
 }

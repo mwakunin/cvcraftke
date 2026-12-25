@@ -13,7 +13,7 @@ import { QuickActions } from "@/components/dashboard/QuickActions";
 import { ActivityFeed } from "@/components/dashboard/ActivityFeed";
 
 export const metadata: Metadata = {
-  title: "Dashboard | CVCraft",
+  title: "Dashboard",
 };
 
 export default async function DashboardPage() {

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 export const metadata: Metadata = {
-  title: "Settings | CVCraft",
+  title: "Settings",
   description: "Manage your account settings",
 };
 

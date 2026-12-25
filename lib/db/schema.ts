@@ -395,10 +395,12 @@ export const portfolioAnalytics = pgTable("portfolio_analytics", {
     .notNull()
     .references(() => portfolios.id, { onDelete: "cascade" }),
   
-  event: text("event").notNull(), // view, click, contact_form
+  event: text("event").notNull(), // view, contact_form, resume_download
+  // No longer written: the privacy policy promises visitors aren't identified.
   metadata: jsonb("metadata"),
   ipAddress: text("ip_address"),
   userAgent: text("user_agent"),
+  /** The hostname of the site the visitor came from, never the full address. */
   referrer: text("referrer"),
   
   createdAt: timestamp("created_at").notNull().defaultNow(),

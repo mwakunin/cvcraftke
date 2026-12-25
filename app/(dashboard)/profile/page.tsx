@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Separator } from "@/components/ui/separator";
 
 export const metadata: Metadata = {
-  title: "Profile | CVCraft",
+  title: "Profile",
   description: "Manage your profile",
 };
 

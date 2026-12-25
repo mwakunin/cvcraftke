@@ -15,7 +15,7 @@ export async function sendEmail({
   to,
   subject,
   react,
-  from = "CVCraft <hello@cvcraft.co.ke>",
+  from = `CVCraft <${process.env.RESEND_FROM_EMAIL || "hello@cvcraft.co.ke"}>`,
   replyTo,
 }: SendEmailOptions) {
   try {

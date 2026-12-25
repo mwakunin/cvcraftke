@@ -5,52 +5,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icons } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
-import type { Session } from "@/lib/auth/auth";
-import { Button } from "../ui/button";
+import { Button } from "@/components/ui/button";
+import {
+  isCurrent,
+  PRIMARY_NAVIGATION,
+  SECONDARY_NAVIGATION,
+} from "./navigation";
 
 interface DashboardSidebarProps {
-  user: Session["user"];
   /** Resolved from the subscriptions table — not present on the session. */
   userTier: string;
 }
-
-const navigation = [
-  {
-    name: "Dashboard",
-    href: "/dashboard",
-    icon: Icons.layoutDashboard,
-  },
-  {
-    name: "My CVs",
-    href: "/dashboard/cvs",
-    icon: Icons.fileText,
-  },
-  {
-    name: "Cover Letters",
-    href: "/dashboard/cover-letters/new",
-    icon: Icons.mail,
-  },
-  {
-    name: "Portfolio Sites",
-    href: "/dashboard/portfolios/new",
-    icon: Icons.globe,
-    badge: "Premium",
-  },
-];
-
-const secondaryNavigation = [
-  {
-    name: "Settings",
-    href: "/settings",
-    icon: Icons.settings,
-  },
-  {
-    name: "Subscription",
-    href: "/dashboard/subscription",
-    icon: Icons.creditCard,
-  },
-];
 
 export function DashboardSidebar({ userTier }: DashboardSidebarProps) {
   const pathname = usePathname();
@@ -68,12 +33,13 @@ export function DashboardSidebar({ userTier }: DashboardSidebarProps) {
       {/* Navigation */}
       <nav className="flex-1 p-4 space-y-1">
         <div className="space-y-1">
-          {navigation.map((item) => {
-            const isActive = pathname === item.href;
+          {PRIMARY_NAVIGATION.map((item) => {
+            const isActive = isCurrent(item.href, pathname);
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={isActive ? "page" : undefined}
                 className={cn(
                   "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
                   isActive
@@ -82,24 +48,20 @@ export function DashboardSidebar({ userTier }: DashboardSidebarProps) {
                 )}
               >
                 <item.icon className="h-5 w-5" />
-                <span className="flex-1">{item.name}</span>
-                {item.badge && (
-                  <Badge variant="secondary" className="text-xs">
-                    {item.badge}
-                  </Badge>
-                )}
+                <span>{item.name}</span>
               </Link>
             );
           })}
         </div>
 
         <div className="pt-6 mt-6 border-t space-y-1">
-          {secondaryNavigation.map((item) => {
-            const isActive = pathname === item.href;
+          {SECONDARY_NAVIGATION.map((item) => {
+            const isActive = isCurrent(item.href, pathname);
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={isActive ? "page" : undefined}
                 className={cn(
                   "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
                   isActive
@@ -124,13 +86,11 @@ export function DashboardSidebar({ userTier }: DashboardSidebarProps) {
               <span className="font-semibold">Upgrade to Premium</span>
             </div>
             <p className="text-sm opacity-90">
-              Unlock all templates, unlimited AI, and portfolio websites
+              All templates, more AI, and portfolio websites
             </p>
-            <Link href="/dashboard/subscription">
-              <Button size="sm" variant="secondary" className="w-full">
-                Upgrade Now
-              </Button>
-            </Link>
+            <Button asChild size="sm" variant="secondary" className="w-full">
+              <Link href="/dashboard/subscription">See plans</Link>
+            </Button>
           </div>
         </div>
       )}

@@ -67,7 +67,10 @@ export function ContactFormEmail({
           <Text style={footer}>
             This message was sent via your CVCraft portfolio. You can manage your
             portfolio settings in your{" "}
-            <a href="https://cvcraft.co.ke/dashboard/portfolios" style={link}>
+            <a
+              href={`${process.env.NEXT_PUBLIC_APP_URL}/dashboard/portfolios`}
+              style={link}
+            >
               dashboard
             </a>
             .

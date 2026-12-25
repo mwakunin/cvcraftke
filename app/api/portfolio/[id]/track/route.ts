@@ -1,10 +1,31 @@
 // app/api/portfolio/[id]/track/route.ts
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { and, eq, sql } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "@/lib/db";
 import { portfolios, portfolioAnalytics } from "@/lib/db/schema";
-import { eq, sql } from "drizzle-orm";
-import { aj, publicRateLimiter } from "@/lib/arcjet";
+import {
+  Errors,
+  handleApiError,
+  successResponse,
+  validateBody,
+} from "@/lib/api-error";
+import { portfolioViewRateLimiter, publicAj } from "@/lib/arcjet";
 
+const viewSchema = z.object({ referrer: z.string().max(2000).optional() });
+
+/** Just the site a visitor came from. The full address can hold private details. */
+function referringSite(referrer: string | undefined, ownHost: string | null) {
+  try {
+    const { host, hostname, protocol } = new URL(referrer ?? "");
+    const isWeb = protocol === "https:" || protocol === "http:";
+    return isWeb && host !== ownHost ? hostname.replace(/^www\./, "") : null;
+  } catch {
+    return null; // Typed in, or opened from an app such as WhatsApp.
+  }
+}
+
+/** Count one visit. Called by the page itself — see components/portfolio/ViewTracker.tsx. */
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -12,53 +33,32 @@ export async function POST(
   try {
     const { id } = await params;
 
-    // Unauthenticated endpoint that increments a counter — rate limit by IP so
-    // the view count cannot be inflated with a loop.
-    const decision = await aj
-      .withRule(publicRateLimiter)
-      .protect(req, { userId: id, requested: 1 });
+    const decision = await publicAj
+      .withRule(portfolioViewRateLimiter)
+      .protect(req, { requested: 1 });
+    if (decision.isDenied()) throw Errors.TooManyRequests();
 
-    if (decision.isDenied()) {
-      return NextResponse.json(
-        { error: "Too many requests" },
-        { status: 429 }
-      );
-    }
+    const { referrer } = await validateBody(req, viewSchema);
 
-    const { event, metadata } = await req.json();
+    const [counted] = await db
+      .update(portfolios)
+      // updatedAt is when the owner last changed the site, so keep it.
+      .set({
+        views: sql`${portfolios.views} + 1`,
+        updatedAt: sql`${portfolios.updatedAt}`,
+      })
+      .where(and(eq(portfolios.id, id), eq(portfolios.isPublished, true)))
+      .returning({ id: portfolios.id });
+    if (!counted) throw Errors.NotFound("Portfolio");
 
-    // Get IP and user agent
-    const ipAddress =
-      req.headers.get("x-forwarded-for")?.split(",")[0] ||
-      req.headers.get("x-real-ip") ||
-      "unknown";
-    const userAgent = req.headers.get("user-agent") || "unknown";
-    const referrer = req.headers.get("referer") || null;
-
-    // Track event
     await db.insert(portfolioAnalytics).values({
       portfolioId: id,
-      event,
-      metadata: metadata || null,
-      ipAddress,
-      userAgent,
-      referrer,
+      event: "view",
+      referrer: referringSite(referrer, req.headers.get("host")),
     });
 
-    // Update view count if it's a view event
-    if (event === "view") {
-      await db
-        .update(portfolios)
-        .set({ views: sql`${portfolios.views} + 1` })
-        .where(eq(portfolios.id, id));
-    }
-
-    return NextResponse.json({ success: true });
+    return successResponse({ counted: true });
   } catch (error) {
-    console.error("Error tracking event:", error);
-    return NextResponse.json(
-      { error: "Failed to track event" },
-      { status: 500 }
-    );
+    return handleApiError(error);
   }
 }
