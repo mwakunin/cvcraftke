@@ -19,7 +19,7 @@ const S3_BUCKET = process.env.S3_BUCKET;
 const S3_PUBLIC_URL = process.env.S3_PUBLIC_URL;
 
 const s3 = new S3Client({
-  region: process.env.AWS_REGION ?? "us-east-1",
+  region: process.env.AWS_REGION || "us-east-1",
   ...(process.env.S3_ENDPOINT
     ? { endpoint: process.env.S3_ENDPOINT, forcePathStyle: true }
     : {}),

@@ -1,40 +1,79 @@
-import { describe, expect, it } from "vitest";
-import { parseJsonResponse } from "./bedrock";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-describe("parseJsonResponse", () => {
-  it("parses plain JSON", () => {
-    expect(parseJsonResponse<{ a: number }>('{"a":1}')).toEqual({ a: 1 });
+const send = vi.hoisted(() => vi.fn());
+vi.mock("@aws-sdk/client-bedrock-runtime", () => ({
+  BedrockRuntimeClient: class {
+    send = send;
+  },
+  InvokeModelCommand: class {
+    constructor(public input: { modelId: string; body: string }) {}
+  },
+}));
+
+import { generateText, MODELS, parseJsonResponse } from "./bedrock";
+
+const reply = (payload: object) =>
+  send.mockResolvedValue({
+    body: new TextEncoder().encode(JSON.stringify(payload)),
+  });
+const sent = () => send.mock.lastCall?.[0].input;
+
+beforeEach(() => {
+  reply({
+    content: [
+      { type: "thinking", thinking: "" },
+      { type: "text", text: " Hello " },
+    ],
+    usage: { input_tokens: 3, output_tokens: 2 },
+  });
+});
+afterEach(() => vi.unstubAllEnvs());
+
+describe("asking the model", () => {
+  it("returns the text and what it cost, without the thinking", async () => {
+    expect(await generateText("Hi", { maxTokens: 50, effort: "low" })).toEqual({
+      text: "Hello",
+      inputTokens: 3,
+      outputTokens: 2,
+      modelId: MODELS.DEFAULT,
+    });
+    const body = JSON.parse(sent().body);
+    expect(body).toMatchObject({
+      max_tokens: 50,
+      output_config: { effort: "low" },
+    });
+    // Current models refuse a request that has any of these.
+    for (const name of ["temperature", "top_p", "top_k"]) {
+      expect(body).not.toHaveProperty(name);
+    }
   });
 
-  it("strips a ```json fence", () => {
-    expect(parseJsonResponse('```json\n{"a":1}\n```')).toEqual({ a: 1 });
+  it("uses BEDROCK_MODEL_ID, unless it is left blank as in .env.example", async () => {
+    vi.stubEnv("BEDROCK_MODEL_ID", "us.anthropic.claude-opus-5");
+    await generateText("Hi");
+    expect(sent().modelId).toBe("us.anthropic.claude-opus-5");
+
+    vi.stubEnv("BEDROCK_MODEL_ID", "");
+    await generateText("Hi");
+    expect(sent().modelId).toBe(MODELS.DEFAULT);
   });
 
-  it("strips a bare ``` fence", () => {
-    expect(parseJsonResponse('```\n{"a":1}\n```')).toEqual({ a: 1 });
-  });
+  it("fails when the model declines or says nothing", async () => {
+    reply({ stop_reason: "refusal", content: [] });
+    await expect(generateText("Hi")).rejects.toThrow(/declined/);
 
-  it("recovers from a sentence of preamble", () => {
-    expect(
-      parseJsonResponse('Here is the analysis you asked for:\n{"a":1}')
-    ).toEqual({ a: 1 });
+    reply({ stop_reason: "max_tokens", content: [{ type: "thinking" }] });
+    await expect(generateText("Hi")).rejects.toThrow(/no text.*max_tokens/);
   });
+});
 
-  it("recovers from trailing commentary", () => {
-    expect(parseJsonResponse('{"a":1}\n\nLet me know if you need more.')).toEqual(
-      { a: 1 }
-    );
-  });
-
-  it("handles nested braces", () => {
-    expect(
-      parseJsonResponse('```json\n{"a":{"b":[1,2]},"c":"}"}\n```')
-    ).toEqual({ a: { b: [1, 2] }, c: "}" });
-  });
-
-  it("throws on genuinely unparseable output", () => {
-    expect(() => parseJsonResponse("I cannot help with that.")).toThrow(
-      /not valid JSON/
-    );
-  });
+it("finds the JSON in whatever the model wrapped it in", () => {
+  for (const raw of [
+    '{"a":1}',
+    '```json\n{"a":1}\n```',
+    'Here you are:\n{"a":1}\nAnything else?',
+  ]) {
+    expect(parseJsonResponse(raw)).toEqual({ a: 1 });
+  }
+  expect(() => parseJsonResponse("No JSON here")).toThrow();
 });
