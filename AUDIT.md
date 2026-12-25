@@ -6,7 +6,8 @@ Audit of the codebase after ~9 months untouched (last commit 2025-11-14, audited
 errors**, `.next/` contained only `types/`, and `lib/db/migrations/` was empty — no migration had
 ever been generated.
 
-All phases below are **done**; what is left is listed under *Still open* at the end.
+Phases A–F were done on `fix/revive`, and G on `fix/launch-readiness`. What is left is listed under
+*Still open* at the end. The table is from the end of phase F.
 
 | | Before | After |
 |---|---|---|
@@ -199,19 +200,56 @@ plus Go-Live review), and a scheduler pointed at `POST /api/payments/reconcile`.
 
 ---
 
+## ✅ Phase G — Launch readiness (done, December 2026)
+
+- [x] **36. Nobody could register or sign in.** The Better Auth adapter looked for tables called
+      `user` and `session`; the schema exports `users` and `sessions`. Every request failed, from the
+      first commit. Fixed with `usePlural: true`, and covered by tests that really sign in.
+- [x] **37. Payments could be delivered twice, or never.** The database driver couldn't hold a lock,
+      so two callers arriving together could both grant; and a failure after marking a payment
+      successful left the buyer with nothing. Delivery is now one locked transaction, stamped
+      `fulfilledAt`, and the sweep retries anything unstamped. Callbacks carry the payment's own id,
+      so a result is matched even when the push request timed out.
+- [x] **38. Premium templates did nothing.** All six drew the same CV. Each now has its own design,
+      described once in `lib/templates.ts` and used by the PDF, the preview, and the landing page.
+- [x] **39. Portfolio addresses didn't work.** The app showed `name.cvcraftsite.com`, which nothing
+      served. Sites are at `/portfolio/<name>`, and at `<name>.<domain>` once one is configured.
+      Added list, edit, unpublish, and delete.
+- [x] **40. Analytics were partly invented.** They now show only what was counted.
+- [x] **41. Cover letters were lost** as soon as the page closed, and the prompt invited the model to
+      make things up. They are saved, listed, edited, and downloaded, and use only facts from the CV.
+      The CV suggestion prompts, which asked for percentages the user never gave, follow the same rule.
+- [x] **42. The privacy policy promised account deletion** and the button was disabled. It works, by
+      emailed link. Payment records are kept, as the policy says; before, they would have been
+      deleted with the user.
+- [x] **43. The landing page made things up:** six named testimonials, "10,000+" users, a 95% success
+      rate, Word export, card payments. Removed. It was also uncentred, because Tailwind v4 changed
+      `container`.
+- [x] **44. Dependencies:** 182 known vulnerabilities (10 critical) down to 9 (none critical).
+- [x] **45. Route tests** on a real, in-memory Postgres: payments, CV entitlements, cover letters,
+      portfolios, accounts. CI runs them on every pull request.
+- [x] **46. A copied `.env.example` stopped the app from starting,** because its blank optional
+      settings counted as invalid. Blank now means "not set".
+
+---
+
 ## ⬜ Still open
 
-- [ ] **Production M-Pesa credentials.** Everything works against the Daraja sandbox; going live
-      needs a registered Paybill/Till and a Go-Live review.
-- [x] **Reconciliation is scheduled** — `.github/workflows/reconcile.yml` calls the sweep every 15
-      minutes and fails the run on a non-200 so a broken deployment is noisy rather than silent.
-      Set the `APP_URL` and `CRON_SECRET` repository secrets to arm it. The route now answers `GET`
-      as well as `POST`, since several hosted cron services can only issue `GET` — pointing one at a
-      `POST`-only route would have 405'd on every firing.
-- [ ] **Cover letter and portfolio list pages.** The sidebar now points at `/new` for both, because
-      no index page exists.
-- [ ] **M-Pesa Ratiba** (auto-renew standing orders) and **automated refunds** via the B2C API —
-      `/refund` documents the policy, but processing is manual.
+**Needed to launch**
+
+- [ ] **Production M-Pesa credentials:** a registered Paybill/Till and a Go-Live review. No real
+      payment has ever gone through this code.
+- [ ] **Turn on the payment sweep.** The workflow is written but disabled on GitHub, because with
+      nowhere to call it failed every 15 minutes. After deploying, set the `APP_URL` and `CRON_SECRET`
+      repository secrets, then run `gh workflow enable reconcile.yml`.
+
+**Smaller**
+
+- [ ] The pricing buttons link to `/register?plan=…`, and nothing reads `plan`: the buyer has to find
+      the subscription page. Likewise `/login` ignores the `callbackUrl` that `proxy.ts` sends.
+- [ ] `users.isBanned` is stored and never checked.
+- [ ] The wizard has no step for certifications or projects.
+- [ ] M-Pesa Ratiba (auto-renewal) and automated refunds through the B2C API.
 
 ---
 
