@@ -21,13 +21,14 @@ export async function POST(req: NextRequest) {
     // Delegate to Better Auth: it owns the password hashing scheme (scrypt).
     // Hashing here with bcrypt would write a hash Better Auth cannot verify,
     // silently locking the user out of their own account.
-    await auth.api.changePassword({
+    const { headers } = await auth.api.changePassword({
       body: {
         currentPassword,
         newPassword,
         revokeOtherSessions: true,
       },
       headers: req.headers,
+      returnHeaders: true,
     });
 
     // Best-effort notification — a failed email must not fail the change.
@@ -37,10 +38,16 @@ export async function POST(req: NextRequest) {
       console.error("Password changed, but notification email failed:", emailError);
     }
 
-    return NextResponse.json({
+    // "Other sessions" includes this one: Better Auth replaces it with a new
+    // session, and without the new cookie the user is signed out too.
+    const response = NextResponse.json({
       success: true,
       message: "Password changed successfully",
     });
+    for (const cookie of headers.getSetCookie()) {
+      response.headers.append("set-cookie", cookie);
+    }
+    return response;
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(

@@ -1,5 +1,6 @@
 // app/api/auth/reset-password/route.ts
 import { NextRequest, NextResponse } from "next/server";
+import { isAPIError } from "better-auth/api";
 import { auth } from "@/lib/auth/auth";
 import { resetPasswordSchema } from "@/lib/validations/auth";
 import { z } from "zod";
@@ -25,6 +26,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (isAPIError(error) && error.body?.code === "INVALID_TOKEN") {
+      return NextResponse.json(
+        {
+          message:
+            "This link has expired or was already used. Ask for a new one.",
+        },
+        { status: 400 }
+      );
+    }
+
+    console.error("Reset password error:", error);
     return NextResponse.json(
       { message: "Failed to reset password" },
       { status: 500 }

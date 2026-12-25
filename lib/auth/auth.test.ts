@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { eq } from "drizzle-orm";
 import {
   accounts,
   coverLetters,
@@ -39,57 +38,13 @@ vi.mock("@/lib/storage", () => ({
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
 import * as dbModule from "@/lib/db";
-import { auth } from "./auth";
+import { authPost, join, signUp } from "@/lib/test/auth";
 
 const { db, reset } = dbModule as unknown as TestDbModule;
 
-// The rate limit counts by address, so each request comes from a new one.
-let visitor = 0;
-const post = (path: string, body: object, cookie = "") =>
-  auth.handler(
-    new Request(`http://localhost:3000/api/auth${path}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-forwarded-for": `10.0.0.${++visitor}`,
-        origin: "http://localhost:3000",
-        cookie,
-      },
-      body: JSON.stringify(body),
-    })
-  );
-
-const password = "Passw0rd!";
-const signUp = (name: string, extra = {}) =>
-  post("/sign-up/email", {
-    name,
-    email: `${name}@example.com`,
-    password,
-    ...extra,
-  });
-
-/** A new, verified, signed-in user. */
-async function join(name: string) {
-  const email = `${name}@example.com`;
-  expect((await signUp(name)).status).toBe(200);
-  const [{ id }] = await db
-    .update(users)
-    .set({ emailVerified: true })
-    .where(eq(users.email, email))
-    .returning({ id: users.id });
-
-  const response = await post("/sign-in/email", { email, password });
-  expect(response.status).toBe(200);
-  const cookie = response.headers
-    .getSetCookie()
-    .map((value) => value.split(";")[0])
-    .join("; ");
-  return { id, cookie };
-}
-
 /** Ask for deletion and return the token from the email. */
 async function askToDelete(cookie: string): Promise<string> {
-  expect((await post("/delete-user", {}, cookie)).status).toBe(200);
+  expect((await authPost("/delete-user", {}, cookie)).status).toBe(200);
   return mocks.sendDeleteAccount.mock.lastCall?.[2];
 }
 
@@ -147,7 +102,7 @@ describe("deleting an account", () => {
     const token = await askToDelete(cookie);
     expect(await db.select().from(users)).toHaveLength(1);
 
-    expect((await post("/delete-user", { token }, cookie)).status).toBe(200);
+    expect((await authPost("/delete-user", { token }, cookie)).status).toBe(200);
 
     for (const table of [
       users,
@@ -173,7 +128,7 @@ describe("deleting an account", () => {
     const second = await join("otieno");
     const token = await askToDelete(first.cookie);
 
-    expect((await post("/delete-user", { token }, second.cookie)).status).toBe(404);
+    expect((await authPost("/delete-user", { token }, second.cookie)).status).toBe(404);
     expect(await db.select().from(users)).toHaveLength(2);
   });
 
@@ -183,7 +138,7 @@ describe("deleting an account", () => {
     const { cookie } = await join("wanjiru");
     const token = await askToDelete(cookie);
 
-    expect((await post("/delete-user", { token }, cookie)).status).toBe(200);
+    expect((await authPost("/delete-user", { token }, cookie)).status).toBe(200);
     expect(await db.select().from(users)).toEqual([]);
   });
 });

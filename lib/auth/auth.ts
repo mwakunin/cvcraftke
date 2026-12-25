@@ -36,6 +36,8 @@ export const auth = betterAuth({
       await EmailNotifications.sendPasswordReset(user.email, user.name, url);
     },
     resetPasswordTokenExpiresIn: 60 * 60, // 1 hour
+    // Someone resetting a password may be locking out whoever knows the old one.
+    revokeSessionsOnPasswordReset: true,
   },
   
   socialProviders: {
