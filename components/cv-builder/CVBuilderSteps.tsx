@@ -15,6 +15,7 @@ interface CVBuilderStepsProps {
   data: Partial<CVFormData>;
   onChange: (data: Partial<CVFormData>) => void;
   userTier: string;
+  cvCredits: number;
 }
 
 export function CVBuilderSteps({
@@ -22,10 +23,18 @@ export function CVBuilderSteps({
   data,
   onChange,
   userTier,
+  cvCredits,
 }: CVBuilderStepsProps) {
   switch (currentStep) {
     case 1:
-      return <TemplateStep data={data} onChange={onChange} userTier={userTier} />;
+      return (
+        <TemplateStep
+          data={data}
+          onChange={onChange}
+          userTier={userTier}
+          cvCredits={cvCredits}
+        />
+      );
     case 2:
       return <PersonalInfoStep data={data} onChange={onChange} />;
     case 3:

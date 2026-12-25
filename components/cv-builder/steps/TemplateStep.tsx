@@ -1,104 +1,117 @@
 // components/cv-builder/steps/TemplateStep.tsx
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Icons } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
+import { formatKes, PRODUCTS } from "@/lib/plans";
+import { TEMPLATES, templatePreviewPath } from "@/lib/templates";
 import type { CVFormData } from "@/lib/types/cv";
-
-interface Template {
-  id: string;
-  name: string;
-  category: string;
-  isPremium: boolean;
-  previewImage: string;
-}
 
 interface TemplateStepProps {
   data: Partial<CVFormData>;
   onChange: (data: Partial<CVFormData>) => void;
   userTier: string;
+  /** Unspent single-CV unlocks that saving this CV could use. */
+  cvCredits: number;
 }
 
-export function TemplateStep({ data, onChange, userTier }: TemplateStepProps) {
-  const [templates, setTemplates] = useState<Template[]>([]);
-  const [loading, setLoading] = useState(true);
+const CATEGORIES = [
+  "all",
+  ...new Set(TEMPLATES.map((template) => template.category)),
+];
+
+const ACCENT_COLOURS = [
+  { hex: "#3b82f6", name: "Blue" },
+  { hex: "#10b981", name: "Green" },
+  { hex: "#8b5cf6", name: "Purple" },
+  { hex: "#f59e0b", name: "Orange" },
+  { hex: "#ef4444", name: "Red" },
+  { hex: "#06b6d4", name: "Cyan" },
+  { hex: "#ec4899", name: "Pink" },
+  { hex: "#6366f1", name: "Indigo" },
+];
+
+export function TemplateStep({
+  data,
+  onChange,
+  userTier,
+  cvCredits,
+}: TemplateStepProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
-  useEffect(() => {
-    fetch("/api/templates")
-      .then((res) => res.json())
-      .then((data) => {
-        setTemplates(data);
-        setLoading(false);
-      });
-  }, []);
-
-  const categories = [
-    "all",
-    "professional",
-    "creative",
-    "tech",
-    "modern",
-    "academic",
-  ];
-
-  const filteredTemplates =
-    selectedCategory === "all"
-      ? templates
-      : templates.filter((t) => t.category === selectedCategory);
-
-  const handleSelectTemplate = (templateId: string) => {
-    onChange({ templateId });
-  };
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <Icons.spinner className="h-8 w-8 animate-spin text-primary" />
-      </div>
+  const isFree = userTier === "free";
+  const willSpendCredit =
+    isFree &&
+    cvCredits > 0 &&
+    TEMPLATES.some(
+      (template) => template.id === data.templateId && template.isPremium
     );
-  }
+
+  const visible = TEMPLATES.filter(
+    (template) =>
+      selectedCategory === "all" || template.category === selectedCategory
+  );
 
   return (
     <div className="space-y-6">
       {/* Category filter */}
       <div className="flex gap-2 flex-wrap">
-        {categories.map((category) => (
+        {CATEGORIES.map((category) => (
           <Button
             key={category}
             variant={selectedCategory === category ? "default" : "outline"}
             size="sm"
+            className="capitalize"
             onClick={() => setSelectedCategory(category)}
           >
-            {category.charAt(0).toUpperCase() + category.slice(1)}
+            {category}
           </Button>
         ))}
       </div>
 
-      {/* Templates grid */}
+      {willSpendCredit && (
+        <p className="rounded-lg border bg-muted/50 p-4 text-sm">
+          Saving with this template uses 1 of your {cvCredits} CV unlock
+          {cvCredits === 1 ? "" : "s"}. This CV then stays unlocked for good.
+        </p>
+      )}
+
+      {/* Templates grid. The server makes the real decision on save. */}
       <div className="grid md:grid-cols-2 gap-6">
-        {filteredTemplates.map((template) => {
-          const isLocked = template.isPremium && userTier === "free";
+        {visible.map((template) => {
+          const isLocked = template.isPremium && isFree && cvCredits === 0;
           const isSelected = data.templateId === template.id;
 
           return (
             <Card
               key={template.id}
               className={cn(
-                "cursor-pointer transition-all hover:shadow-lg",
-                isSelected && "ring-2 ring-primary",
-                isLocked && "opacity-60"
+                "transition-all hover:shadow-lg",
+                isSelected && "ring-2 ring-primary"
               )}
-              onClick={() => !isLocked && handleSelectTemplate(template.id)}
             >
               <CardContent className="p-4">
-                <div className="relative aspect-[3/4] rounded-lg overflow-hidden bg-muted mb-4">
-                  {/* Mock preview */}
-                  <div className="absolute inset-0 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-900" />
+                <button
+                  type="button"
+                  disabled={isLocked}
+                  aria-pressed={isSelected}
+                  aria-label={`Use the ${template.name} template`}
+                  onClick={() => onChange({ templateId: template.id })}
+                  className="relative mb-4 block aspect-[1/1.414] w-full overflow-hidden rounded-lg border bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Image
+                    src={templatePreviewPath(template.id)}
+                    alt=""
+                    fill
+                    sizes="(min-width: 768px) 360px, 100vw"
+                    className={cn("object-cover", isLocked && "opacity-60")}
+                  />
 
                   {template.isPremium && (
                     <Badge className="absolute top-2 right-2">
@@ -108,36 +121,36 @@ export function TemplateStep({ data, onChange, userTier }: TemplateStepProps) {
                   )}
 
                   {isLocked && (
-                    <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
-                      <div className="text-center text-white">
-                        <Icons.lock className="h-8 w-8 mx-auto mb-2" />
-                        <p className="text-sm font-medium">
-                          Upgrade to unlock
-                        </p>
-                      </div>
-                    </div>
+                    <span className="absolute bottom-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/70 text-white">
+                      <Icons.lock className="h-4 w-4" />
+                    </span>
                   )}
 
                   {isSelected && (
-                    <div className="absolute top-2 left-2">
-                      <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center">
-                        <Icons.check className="h-5 w-5 text-primary-foreground" />
-                      </div>
-                    </div>
+                    <span className="absolute top-2 left-2 flex h-8 w-8 items-center justify-center rounded-full bg-primary">
+                      <Icons.check className="h-5 w-5 text-primary-foreground" />
+                    </span>
                   )}
-                </div>
+                </button>
 
-                <div className="flex items-center justify-between">
+                <div className="flex items-start justify-between gap-3">
                   <div>
                     <h3 className="font-semibold">{template.name}</h3>
-                    <p className="text-sm text-muted-foreground capitalize">
-                      {template.category}
+                    <p className="text-sm text-muted-foreground">
+                      {template.description}
                     </p>
                   </div>
 
                   {isLocked && (
-                    <Button size="sm" variant="outline" asChild>
-                      <a href="/dashboard/subscription">Upgrade</a>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="shrink-0"
+                      asChild
+                    >
+                      <Link href="/dashboard/subscription">
+                        From KES {formatKes(PRODUCTS.single_cv.amountKes)}
+                      </Link>
                     </Button>
                   )}
                 </div>
@@ -158,26 +171,20 @@ export function TemplateStep({ data, onChange, userTier }: TemplateStepProps) {
           </div>
 
           <div className="flex gap-3 flex-wrap">
-            {[
-              "#3b82f6", // blue
-              "#10b981", // green
-              "#8b5cf6", // purple
-              "#f59e0b", // orange
-              "#ef4444", // red
-              "#06b6d4", // cyan
-              "#ec4899", // pink
-              "#6366f1", // indigo
-            ].map((color) => (
+            {ACCENT_COLOURS.map(({ hex, name }) => (
               <button
-                key={color}
+                key={hex}
+                type="button"
+                aria-label={name}
+                aria-pressed={data.accentColor === hex}
                 className={cn(
                   "h-12 w-12 rounded-lg border-2 transition-all hover:scale-110",
-                  data.accentColor === color
+                  data.accentColor === hex
                     ? "border-primary ring-2 ring-primary ring-offset-2"
                     : "border-transparent"
                 )}
-                style={{ backgroundColor: color }}
-                onClick={() => onChange({ accentColor: color })}
+                style={{ backgroundColor: hex }}
+                onClick={() => onChange({ accentColor: hex })}
               />
             ))}
 
@@ -185,6 +192,7 @@ export function TemplateStep({ data, onChange, userTier }: TemplateStepProps) {
             <div className="relative">
               <input
                 type="color"
+                aria-label="Custom colour"
                 value={data.accentColor}
                 onChange={(e) => onChange({ accentColor: e.target.value })}
                 className="h-12 w-12 rounded-lg border-2 cursor-pointer"

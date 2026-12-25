@@ -2,7 +2,7 @@
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/auth";
-import { getUserTier } from "@/lib/subscription";
+import { countUnspentCvCredits, getUserTier } from "@/lib/subscription";
 import { headers } from "next/headers";
 import { CVBuilder } from "@/components/cv-builder/CVBuilder";
 
@@ -19,11 +19,18 @@ export default async function NewCVPage() {
     redirect("/login");
   }
 
-  const userTier = await getUserTier(session.user.id);
+  const [userTier, cvCredits] = await Promise.all([
+    getUserTier(session.user.id),
+    countUnspentCvCredits(session.user.id),
+  ]);
 
   return (
     <div className="h-full">
-      <CVBuilder userId={session.user.id} userTier={userTier} />
+      <CVBuilder
+        userId={session.user.id}
+        userTier={userTier}
+        cvCredits={cvCredits}
+      />
     </div>
   );
 }
