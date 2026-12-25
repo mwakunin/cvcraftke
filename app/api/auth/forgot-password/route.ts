@@ -9,8 +9,10 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { email } = forgotPasswordSchema.parse(body);
 
-    await auth.api.forgetPassword({
-      body: { email },
+    // Without redirectTo, the link in the email has nowhere to land and shows
+    // an "invalid token" error instead of the reset form.
+    await auth.api.requestPasswordReset({
+      body: { email, redirectTo: "/reset-password" },
     });
 
     return NextResponse.json({
