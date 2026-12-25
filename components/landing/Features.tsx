@@ -5,6 +5,7 @@ import { Icons } from "@/components/ui/icons";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { motion } from "framer-motion";
+import { TEMPLATES } from "@/lib/templates";
 
 const features = [
   {
@@ -15,9 +16,9 @@ const features = [
   },
   {
     icon: Icons.layout,
-    title: "15+ ATS-Friendly Templates",
+    title: `${TEMPLATES.length} Templates`,
     description:
-      "Choose from professionally designed templates that pass applicant tracking systems. All fully customizable.",
+      "From traditional to modern, each in any colour. Every one is saved as real text that applicant tracking systems can read.",
   },
   {
     icon: Icons.globe,
@@ -29,19 +30,19 @@ const features = [
     icon: Icons.fileText,
     title: "Smart Cover Letters",
     description:
-      "AI generates personalized cover letters tailored to each job description in seconds.",
+      "Paste the advert and get a letter that answers it, written from your own CV. Edit it, then download it as a PDF.",
   },
   {
     icon: Icons.target,
     title: "ATS Optimization Scanner",
     description:
-      "Get a score and actionable tips to ensure your CV passes applicant tracking systems.",
+      "Get a score and specific tips on making your CV easier for applicant tracking systems to read.",
   },
   {
     icon: Icons.download,
-    title: "Multiple Export Formats",
+    title: "Ready to Send",
     description:
-      "Download as PDF, DOCX, or plain text. No watermarks on premium plans.",
+      "Download a PDF that looks the same on every phone and computer. No watermark once you've paid.",
   },
 ];
 

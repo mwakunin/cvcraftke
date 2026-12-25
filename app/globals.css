@@ -43,6 +43,13 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* Tailwind v4's own `container` only sets a width, so pages using it would sit
+   against the left edge of the window with no margin on a phone. */
+@utility container {
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+}
+
 /* Primary is the CVCraft blue (#3b82f6, Tailwind blue-500) rather than
    shadcn's default near-black slate, matching the landing page and the
    default CV accent colour. */

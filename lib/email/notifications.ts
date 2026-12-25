@@ -1,7 +1,9 @@
 // lib/email/notifications.ts
 import { sendEmail } from "./resend";
-import { WelcomeEmail } from "./templates/welcome";
-import { PaymentSuccessEmail } from "./templates/payment-success";
+import {
+  PaymentSuccessEmail,
+  type PaymentSuccessEmailProps,
+} from "./templates/payment-success";
 import { CVDownloadReminderEmail } from "./templates/cv-download-reminder";
 import { ContactFormEmail } from "./templates/contact-form";
 import VerificationEmail from "./templates/verification";
@@ -12,33 +14,18 @@ import { DeleteAccountEmail } from "./templates/delete-account";
 /**
  * The single email surface. There used to be two — this module plus a separate
  * lib/email/index.ts with its own Resend client and a different `from` address,
- * each defining its own welcome email. Everything now goes through
+ * each defining its own emails. Everything now goes through
  * `sendEmail` in ./resend.ts.
  */
 export const EmailNotifications = {
-  // Welcome email on signup
-  sendWelcome: async (userEmail: string, userName: string) => {
-    return sendEmail({
-      to: userEmail,
-      subject: "Welcome to CVCraft! 🎉",
-      react: WelcomeEmail({ userName }),
-    });
-  },
-
-  // Payment success
+  // Receipt for a payment
   sendPaymentSuccess: async (
     userEmail: string,
-    data: {
-      userName: string;
-      plan: string;
-      amount: number;
-      transactionId: string;
-      nextBillingDate: string;
-    }
+    data: PaymentSuccessEmailProps
   ) => {
     return sendEmail({
       to: userEmail,
-      subject: `Payment Confirmed - Welcome to CVCraft ${data.plan}!`,
+      subject: `Payment received: ${data.product.name} - CVCraft`,
       react: PaymentSuccessEmail(data),
     });
   },
@@ -108,6 +95,7 @@ export const EmailNotifications = {
     const changedAt = new Date().toLocaleString("en-KE", {
       dateStyle: "full",
       timeStyle: "short",
+      timeZone: "Africa/Nairobi",
     });
 
     return sendEmail({

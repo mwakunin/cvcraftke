@@ -14,8 +14,7 @@ export function CTA() {
             Ready to Land Your Dream Job?
           </h2>
           <p className="text-xl opacity-90">
-            Join 10,000+ Kenyan job seekers who&apos;ve transformed their careers with CVCraft.
-            Start building your perfect CV today - it&apos;s free!
+            Make your first CV free. Pay by M-Pesa only if you want more.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center">

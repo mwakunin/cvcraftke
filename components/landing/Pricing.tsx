@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { FREE_TIER_LIMITS, PRODUCTS, formatKes } from "@/lib/plans";
+import { TEMPLATES } from "@/lib/templates";
 
 // Prices come from lib/plans.ts — the same catalog the payment API charges
 // against — so the marketing copy can't drift from what a user is billed.
@@ -19,7 +20,7 @@ const plans = [
     period: "forever",
     description: "Perfect for getting started",
     features: [
-      "1 professional CV template",
+      "1 CV template, in any colour",
       `Basic AI suggestions (${FREE_TIER_LIMITS.aiSuggestionsPerDay}/day)`,
       "PDF download with watermark",
       `${FREE_TIER_LIMITS.coverLettersPerWeek} cover letter per week`,
@@ -41,14 +42,13 @@ const plans = [
     period: PRODUCTS.premium.period,
     description: PRODUCTS.premium.description,
     features: [
-      "All 15+ premium templates",
+      `All ${TEMPLATES.length} templates`,
       "Unlimited AI enhancements",
       "No watermarks",
       "Unlimited cover letters",
       "Portfolio website generator",
       "ATS optimization scanner",
       "Priority support",
-      "Custom accent colors",
     ],
     notIncluded: [],
     // There is no free trial — the free tier is the trial.
@@ -61,14 +61,12 @@ const plans = [
     price: formatKes(PRODUCTS.annual.amountKes),
     period: PRODUCTS.annual.period,
     description: PRODUCTS.annual.description,
-    badge: "Save KES 5,000",
+    badge: `Save KES ${formatKes(PRODUCTS.premium.amountKes * 12 - PRODUCTS.annual.amountKes)}`,
     features: [
       "Everything in Premium",
-      "2 months free",
-      "Early access to new features",
-      "Custom portfolio domain",
-      "Resume review by experts (1x)",
-      "LinkedIn profile optimization",
+      `Works out at KES ${formatKes(Math.round(PRODUCTS.annual.amountKes / 12))} a month`,
+      "One payment for the whole year",
+      "Doesn't renew by itself",
     ],
     notIncluded: [],
     cta: "Get Started",

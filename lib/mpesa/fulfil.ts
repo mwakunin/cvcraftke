@@ -53,20 +53,19 @@ export async function fulfilPayment(paymentId: string): Promise<void> {
     if (!user) return null;
 
     const product = getProduct(payment.planId);
-    let expiryLabel: string;
+    let endDate: Date | null = null;
 
     // Exhaustive on `kind` — a new product type won't silently take the
     // subscription path.
     switch (product.kind) {
       case "subscription": {
-        const endDate = await activateSubscription(tx, {
+        endDate = await activateSubscription(tx, {
           userId: user.id,
           tier: product.tier,
           durationDays: product.durationDays,
           amountKes: payment.amount,
           mpesaReceiptNumber: payment.mpesaReceiptNumber,
         });
-        expiryLabel = endDate.toLocaleDateString("en-KE", { dateStyle: "long" });
         break;
       }
 
@@ -76,7 +75,6 @@ export async function fulfilPayment(paymentId: string): Promise<void> {
           paymentId: payment.id,
           credits: product.credits,
         });
-        expiryLabel = "Does not expire";
         break;
       }
     }
@@ -86,23 +84,23 @@ export async function fulfilPayment(paymentId: string): Promise<void> {
       .set({ fulfilledAt: new Date() })
       .where(eq(payments.id, payment.id));
 
-    return { payment, product, user, expiryLabel };
+    return { payment, product, user, endDate };
   });
 
   if (!delivered) return;
 
-  const { payment, product, user, expiryLabel } = delivered;
+  const { payment, product, user, endDate } = delivered;
 
   // Receipt email is best-effort, and sent only after the commit — the purchase
   // is already granted, so a mail outage must not undo it.
   try {
     await EmailNotifications.sendPaymentSuccess(user.email, {
       userName: user.name,
-      plan: product.name,
-      amount: payment.amount,
-      transactionId:
+      product,
+      amountKes: payment.amount,
+      receipt:
         payment.mpesaReceiptNumber ?? payment.checkoutRequestId ?? payment.id,
-      nextBillingDate: expiryLabel,
+      endDate,
     });
   } catch (emailError) {
     console.error("Payment fulfilled but receipt email failed:", emailError);

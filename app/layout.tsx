@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     template: "%s | CVCraft Kenya",
   },
   description:
-    "Create professional, ATS-friendly CVs, cover letters, and portfolio websites with AI. Kenya's #1 job application toolkit.",
+    "Create professional, ATS-friendly CVs, cover letters, and portfolio websites with AI. Built for job seekers in Kenya, with payment by M-Pesa.",
   keywords: [
     "CV builder",
     "resume maker",

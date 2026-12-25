@@ -109,8 +109,8 @@ export function formatKes(amount: number): string {
 }
 
 /**
- * Free-tier allowances. These are the numbers advertised on the pricing page;
- * lib/arcjet.ts enforces them.
+ * Free-tier allowances, as advertised on the pricing page. lib/arcjet.ts enforces
+ * the suggestions, and app/api/cover-letter/route.ts the letters.
  */
 export const FREE_TIER_LIMITS = {
   aiSuggestionsPerDay: 3,

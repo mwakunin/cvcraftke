@@ -48,7 +48,6 @@ export default function PasswordChangedEmail({
 
           <ul style={list}>
             <li>Using a strong, unique password</li>
-            <li>Enabling two-factor authentication (coming soon)</li>
             <li>Not sharing your password with anyone</li>
           </ul>
 
