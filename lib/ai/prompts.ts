@@ -27,7 +27,7 @@ Requirements:
    - Be 50-100 words
    - Start with a strong professional descriptor
    - Include 2-3 key achievements or skills
-   - Use action verbs and quantifiable metrics where possible
+   - Use action verbs, and any figures the original gives
    - Be ATS-friendly (avoid graphics, tables, special characters)
    - Sound natural and authentic
 
@@ -36,6 +36,8 @@ Requirements:
    - Concrete achievements over responsibilities
    - Skills that match the target role
    - Industry-specific terminology
+
+4. Use only facts from the original summary. Never invent a figure, employer, qualification, skill, or achievement.
 
 Return ONLY a valid JSON object in this exact format:
 {
@@ -62,25 +64,19 @@ ${description}
 
 Requirements:
 1. Create THREE variations of bullet points (3-5 bullets each):
-   - RESULTS: Heavy focus on quantifiable outcomes and metrics
+   - RESULTS: Focus on outcomes, with the figures the description gives
    - RESPONSIBILITY: Focus on scope, leadership, and ownership
    - BALANCED: Mix of both approaches
 
 2. Each bullet should:
    - Start with a strong action verb (Led, Developed, Managed, Increased, etc.)
-   - Include specific metrics/numbers where possible
    - Demonstrate impact and value
    - Be concise (1-2 lines max)
    - Use the STAR method (Situation, Task, Action, Result) implicitly
 
 3. Action verbs to use: Led, Managed, Developed, Increased, Reduced, Implemented, Spearheaded, Optimized, Streamlined, Designed, Built, Launched
 
-4. Include metrics like:
-   - Percentages (increased by X%)
-   - Dollar amounts (saved $X)
-   - Time saved (reduced by X hours/days)
-   - Team size (managed team of X)
-   - User/customer numbers (served X users)
+4. Use only facts from the original description. Keep every figure it gives, and never invent one: the candidate will be asked about these in an interview. Where it gives no figure, describe the outcome in words.
 
 Return ONLY a valid JSON object in this exact format:
 {
