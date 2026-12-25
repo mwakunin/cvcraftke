@@ -32,7 +32,8 @@ pnpm lint
 pnpm test
 ```
 
-The tests need no database or keys. CI runs these and a build on every pull request.
+The tests need no database or keys, but `pnpm test` ends by driving the app in a browser, so it needs
+Chrome or Chromium installed. CI runs these and a build on every pull request.
 
 ## Deploying
 

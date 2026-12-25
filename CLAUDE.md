@@ -50,7 +50,7 @@ the end, lists what is absent.
 - **AWS Bedrock** (Claude) for all AI generation
 - **Resend** + React Email for transactional mail · **React-PDF** for CVs and letters
 - **Arcjet** for rate limiting and shield
-- **Sentry** + **PostHog** for errors and analytics · **Vitest** for tests
+- **Sentry** + **PostHog** for errors and analytics · **Vitest** and **Playwright** for tests
 - **shadcn/ui** (new-york) + **Tailwind v4** · TanStack Query · Recharts · Zod v4 · sonner
 
 ## Commands
@@ -60,7 +60,8 @@ pnpm dev            # dev server on :3000
 pnpm build          # production build
 pnpm typecheck      # tsc --noEmit — keep this at zero
 pnpm lint           # eslint — keep at zero errors
-pnpm test           # vitest: unit tests, and route tests on an in-memory Postgres
+pnpm test           # everything below: vitest, then the browser tests
+pnpm test:browser   # playwright: sign up, build a CV, download it, in a real browser
 
 pnpm db:generate    # generate SQL migrations from lib/db/schema.ts
 pnpm db:push        # push schema straight to the database
@@ -98,6 +99,7 @@ components/
 lib/
   ai/bedrock.ts      Bedrock client — generateText(), parseJsonResponse()
   ai/prompts.ts      prompt templates
+  ai/suggestions.ts  what both CV suggestion routes share: daily limit, call, usage record
   arcjet.ts          rate limit rules
   api-error.ts       route handler helpers (see Conventions)
   request.ts         the browser's side of those: request(), messageOf()
@@ -115,7 +117,8 @@ lib/
   time-buckets.ts    chart periods, on Kenyan time
   storage.ts         S3-compatible object storage for avatars
   subscription.ts    tier + CV-unlock entitlement helpers
-  test/              createTestDb(), PDF reading
+  test/              createTestDb(), signing in, PDF reading
+e2e/                 browser tests, and the stand-ins for Neon and Resend they run on
 ```
 
 ### Traps
@@ -204,6 +207,9 @@ const parsed = parseJsonResponse<Shape>(result.text);
   routes through a cross-region inference profile (`us.anthropic.…`).
 - **Do not pass `temperature`/`top_p`/`top_k`** — current Claude models reject them. Use `effort`
   (`low` … `max`) to trade depth against cost.
+- `maxTokens` covers the model's thinking as well as its answer. Too low, and the JSON is cut short.
+- Limit the length of any text a user can send to the model (`lib/validations/ai.ts`), and check it
+  before spending their daily allowance.
 - Always parse model JSON with `parseJsonResponse`, never bare `JSON.parse` — it strips markdown
   fences and preamble.
 - `generateText` returns real Bedrock token counts; write those to `aiUsage`, don't estimate.
@@ -314,6 +320,13 @@ Route tests mock `@/lib/db` with `createTestDb()`, a real Postgres built from th
 one connection, so it can show that a guard holds but not that two servers can't deadlock. When you
 mock `@/lib/arcjet`, list every export the route uses.
 
+The browser tests in `e2e/` run the real app against stand-ins: `use-stand-ins.mjs` sends every
+request the server makes to an outside service to `stand-ins.ts`, which answers as Neon (PGlite) and
+Resend (an inbox the test can read). Every setting in your `.env` files is blanked, so they can't
+reach a real service. They use the Chrome or Chromium already installed, need ports 3100 and 3101,
+and fail on any error in the browser console. They build into `.next/browser-tests`, so `pnpm dev`
+can stay running. Each run compiles every page again: seconds in CI, minutes on a slow disk.
+
 CI runs typecheck, lint, test, and build on every pull request.
 
 ### Passwords
@@ -335,6 +348,9 @@ are B2C/reversal fields and are unused by STK push.
 
 Optional: `NEXT_PUBLIC_PORTFOLIO_DOMAIN`, `BEDROCK_MODEL_ID`, `S3_BUCKET`/`S3_PUBLIC_URL`/`S3_ENDPOINT` (avatar uploads return 503
 without these), `NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_POSTHOG_KEY`.
+
+`.env.example` leaves optional settings blank, and a blank one arrives as `""`, not `undefined`. Give
+defaults with `||`, never `??`.
 
 `drizzle-kit` runs outside Next.js, so `drizzle.config.ts` loads `.env.local` via dotenv itself.
 

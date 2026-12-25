@@ -230,6 +230,16 @@ plus Go-Live review), and a scheduler pointed at `POST /api/payments/reconcile`.
       portfolios, accounts. CI runs them on every pull request.
 - [x] **46. A copied `.env.example` stopped the app from starting,** because its blank optional
       settings counted as invalid. Blank now means "not set".
+- [x] **47. Password reset still didn't work.** Item 11 fixed the route, but the form checked itself
+      against the route's rules, found no token, and never sent anything. Found by testing it. A reset
+      also left other devices signed in, reset emails had no limit, and changing a password signed the
+      user out. All fixed.
+- [x] **48. AI suggestions.** The summary one sent the person's name as the job they wanted, a refused
+      request used up one of the day's three, and text could be any length. Fixed. A blank
+      `BEDROCK_MODEL_ID` or `AWS_REGION`, as `.env.example` leaves them, broke AI or every page.
+- [x] **49. Skill chips** added whatever was typed in the box, not the skill clicked.
+- [x] **50. Browser tests** of the main journey (sign up, confirm the email, build a CV, download it)
+      and of replacing a forgotten password. CI runs them.
 
 ---
 
@@ -245,6 +255,7 @@ plus Go-Live review), and a scheduler pointed at `POST /api/payments/reconcile`.
 
 **Smaller**
 
+- [ ] No tests for the profile page or for uploading a picture.
 - [ ] The pricing buttons link to `/register?plan=…`, and nothing reads `plan`: the buyer has to find
       the subscription page. Likewise `/login` ignores the `callbackUrl` that `proxy.ts` sends.
 - [ ] `users.isBanned` is stored and never checked.
