@@ -1,0 +1,56 @@
+name: Reconcile payments
+
+# Safety net for payments whose M-Pesa callback never arrived. The status
+# endpoint recovers the common case while the user's browser is polling; this
+# covers the user who closed the tab after paying. It also expires lapsed
+# subscriptions.
+#
+# Requires two repository secrets:
+#   APP_URL     - deployment origin, no trailing slash (https://cvcraft.co.ke)
+#   CRON_SECRET - must match the CRON_SECRET set on the deployment
+#
+# The endpoint is idempotent, so a double firing is harmless.
+
+on:
+  schedule:
+    # Every 15 minutes. GitHub can delay scheduled runs under load; that's fine
+    # here — this is a backstop, not a deadline.
+    - cron: "*/15 * * * *"
+  # Lets you run it by hand from the Actions tab, which is also how to smoke
+  # test the secrets after setting them.
+  workflow_dispatch:
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Call reconcile endpoint
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${APP_URL:-}" ] || [ -z "${CRON_SECRET:-}" ]; then
+            echo "::error::APP_URL and CRON_SECRET repository secrets must be set"
+            exit 1
+          fi
+
+          # Separate body from status code so a non-200 fails the run loudly
+          # rather than passing silently.
+          response=$(curl -sS --max-time 120 -w $'\n%{http_code}' -X POST \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${APP_URL%/}/api/payments/reconcile")
+
+          status=$(printf '%s' "$response" | tail -n1)
+          body=$(printf '%s' "$response" | sed '$d')
+
+          echo "HTTP $status"
+          echo "$body"
+
+          if [ "$status" != "200" ]; then
+            echo "::error::Reconcile failed with HTTP $status"
+            exit 1
+          fi
