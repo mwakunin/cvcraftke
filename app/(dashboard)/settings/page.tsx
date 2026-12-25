@@ -1,8 +1,13 @@
 // app/(dashboard)/settings/page.tsx
 import { Metadata } from "next";
-import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth/auth";
 import { headers } from "next/headers";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { eq } from "drizzle-orm";
+import { RequestAccountDeletion } from "@/components/account/RequestAccountDeletion";
+import { auth } from "@/lib/auth/auth";
+import { db } from "@/lib/db";
+import { accounts } from "@/lib/db/schema";
 import { ChangePasswordForm } from "@/components/profile/ChangePasswordForm";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -23,8 +28,12 @@ export default async function SettingsPage() {
     redirect("/login");
   }
 
-  // Check if user has password (not OAuth-only)
-  const hasPassword = true; // You'll need to check this from your DB
+  const logins = await db
+    .select({ provider: accounts.providerId })
+    .from(accounts)
+    .where(eq(accounts.userId, session.user.id));
+  const hasLogin = (provider: string) =>
+    logins.some((login) => login.provider === provider);
 
   return (
     <div className="space-y-6">
@@ -62,25 +71,32 @@ export default async function SettingsPage() {
           </CardContent>
         </Card>
 
-        {hasPassword && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Change Password</CardTitle>
-              <CardDescription>
-                Update your password to keep your account secure
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
+        <Card>
+          <CardHeader>
+            <CardTitle>Password</CardTitle>
+            <CardDescription>
+              {hasLogin("credential")
+                ? "Changing it signs you out everywhere else"
+                : "You sign in with Google, so you don't have one"}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {hasLogin("credential") ? (
               <ChangePasswordForm />
-            </CardContent>
-          </Card>
-        )}
+            ) : (
+              <Button asChild variant="outline">
+                <Link href="/forgot-password">Set a password by email</Link>
+              </Button>
+            )}
+          </CardContent>
+        </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Connected Accounts</CardTitle>
+            <CardTitle>Google sign-in</CardTitle>
             <CardDescription>
-              Manage your connected social accounts
+              Signing in with a Google account that has this email address
+              connects it
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -114,7 +130,9 @@ export default async function SettingsPage() {
                     </p>
                   </div>
                 </div>
-                <Badge>Connected</Badge>
+                <Badge variant={hasLogin("google") ? "default" : "secondary"}>
+                  {hasLogin("google") ? "Connected" : "Not connected"}
+                </Badge>
               </div>
             </div>
           </CardContent>
@@ -122,18 +140,14 @@ export default async function SettingsPage() {
 
         <Card className="border-destructive">
           <CardHeader>
-            <CardTitle className="text-destructive">Danger Zone</CardTitle>
+            <CardTitle>Delete account</CardTitle>
             <CardDescription>
-              Irreversible actions that affect your account
+              Removes your CVs, cover letters, and portfolio sites for good, with
+              any Premium time or CV unlocks you have left
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button variant="destructive" disabled>
-              Delete Account
-            </Button>
-            <p className="text-sm text-muted-foreground mt-2">
-              Contact support to delete your account
-            </p>
+            <RequestAccountDeletion email={session.user.email} />
           </CardContent>
         </Card>
       </div>

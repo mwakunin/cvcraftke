@@ -6,7 +6,11 @@ import { users } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import sharp from "sharp";
 import { nanoid } from "nanoid";
-import { isStorageConfigured, uploadPublicObject } from "@/lib/storage";
+import {
+  avatarFolder,
+  isStorageConfigured,
+  uploadPublicObject,
+} from "@/lib/storage";
 
 export async function POST(req: NextRequest) {
   try {
@@ -65,7 +69,7 @@ export async function POST(req: NextRequest) {
       .jpeg({ quality: 90 })
       .toBuffer();
 
-    const key = `avatars/${session.user.id}/${nanoid()}.jpg`;
+    const key = `${avatarFolder(session.user.id)}${nanoid()}.jpg`;
     const imageUrl = await uploadPublicObject(key, processedImage, "image/jpeg");
 
     // Update user record

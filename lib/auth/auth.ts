@@ -2,15 +2,20 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware } from "better-auth/api";
+import * as Sentry from "@sentry/nextjs";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
 import { EmailNotifications } from "@/lib/email/notifications";
+import { avatarFolder, deleteFolder } from "@/lib/storage";
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "pg",
     schema,
+    // schema.ts exports `users`, `sessions`, …; without this Better Auth looks
+    // for `user` and every sign-in, sign-up, and session check fails.
+    usePlural: true,
   }),
   
   emailAndPassword: {
@@ -41,6 +46,28 @@ export const auth = betterAuth({
   },
   
   user: {
+    /**
+     * Deleting the row takes the CVs, letters, portfolios, and subscriptions
+     * with it, by foreign key. Payment records stay, no longer tied to anyone.
+     */
+    deleteUser: {
+      enabled: true,
+      // An emailed link rather than a password: Google users have no password.
+      sendDeleteAccountVerification: async ({ user, token }) => {
+        await EmailNotifications.sendDeleteAccount(user.email, user.name, token);
+      },
+      afterDelete: async (user) => {
+        try {
+          await deleteFolder(avatarFolder(user.id));
+        } catch (error) {
+          // The account is already gone, so report it for a manual clean-up.
+          console.error("Account deleted, but its pictures were not:", error);
+          Sentry.captureException(error, { extra: { userId: user.id } });
+        }
+      },
+    },
+    // `input: false` keeps a field out of sign-up and update requests. Without
+    // it, anyone could set these on their own account.
     additionalFields: {
       phone: {
         type: "string",
@@ -62,19 +89,23 @@ export const auth = betterAuth({
         type: "boolean",
         required: true,
         defaultValue: true,
+        input: false,
       },
       isBanned: {
         type: "boolean",
         required: true,
         defaultValue: false,
+        input: false,
       },
       banReason: {
         type: "string",
         required: false,
+        input: false,
       },
       lastLoginAt: {
         type: "date",
         required: false,
+        input: false,
       },
     },
   },

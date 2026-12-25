@@ -7,6 +7,7 @@ import { ContactFormEmail } from "./templates/contact-form";
 import VerificationEmail from "./templates/verification";
 import PasswordResetEmail from "./templates/password-reset";
 import PasswordChangedEmail from "./templates/password-changed";
+import { DeleteAccountEmail } from "./templates/delete-account";
 
 /**
  * The single email surface. There used to be two — this module plus a separate
@@ -113,6 +114,19 @@ export const EmailNotifications = {
       to: userEmail,
       subject: "Your password has been changed - CVCraft",
       react: PasswordChangedEmail({ name, changedAt }),
+    });
+  },
+
+  sendDeleteAccount: async (userEmail: string, name: string, token: string) => {
+    return sendEmail({
+      to: userEmail,
+      subject: "Confirm that you want to delete your CVCraft account",
+      react: DeleteAccountEmail({
+        name,
+        // Our own page, not Better Auth's link: that one shows raw JSON when
+        // it is opened in a browser that isn't signed in.
+        confirmUrl: `${process.env.NEXT_PUBLIC_APP_URL}/delete-account?token=${token}`,
+      }),
     });
   },
 };
