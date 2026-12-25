@@ -37,28 +37,28 @@ export function SkillsStep({ data, onChange }: SkillsStepProps) {
     "native" | "fluent" | "intermediate" | "basic"
   >("intermediate");
 
+  const addTechnical = (skill: string) => {
+    if (!skill || skills.technical.includes(skill)) return;
+    const updated = { ...skills, technical: [...skills.technical, skill] };
+    setSkills(updated);
+    onChange({ skills: updated });
+  };
+
   const handleAddTechnical = () => {
-    if (technicalInput.trim()) {
-      const updated = {
-        ...skills,
-        technical: [...skills.technical, technicalInput.trim()],
-      };
-      setSkills(updated);
-      onChange({ skills: updated });
-      setTechnicalInput("");
-    }
+    addTechnical(technicalInput.trim());
+    setTechnicalInput("");
+  };
+
+  const addSoft = (skill: string) => {
+    if (!skill || skills.soft.includes(skill)) return;
+    const updated = { ...skills, soft: [...skills.soft, skill] };
+    setSkills(updated);
+    onChange({ skills: updated });
   };
 
   const handleAddSoft = () => {
-    if (softInput.trim()) {
-      const updated = {
-        ...skills,
-        soft: [...skills.soft, softInput.trim()],
-      };
-      setSkills(updated);
-      onChange({ skills: updated });
-      setSoftInput("");
-    }
+    addSoft(softInput.trim());
+    setSoftInput("");
   };
 
   const handleAddLanguage = () => {
@@ -155,10 +155,7 @@ export function SkillsStep({ data, onChange }: SkillsStepProps) {
                 key={skill}
                 variant="outline"
                 className="cursor-pointer hover:bg-primary hover:text-primary-foreground"
-                onClick={() => {
-                  setTechnicalInput(skill);
-                  handleAddTechnical();
-                }}
+                onClick={() => addTechnical(skill)}
               >
                 + {skill}
               </Badge>
@@ -213,10 +210,7 @@ export function SkillsStep({ data, onChange }: SkillsStepProps) {
                 key={skill}
                 variant="outline"
                 className="cursor-pointer hover:bg-primary hover:text-primary-foreground"
-                onClick={() => {
-                  setSoftInput(skill);
-                  handleAddSoft();
-                }}
+                onClick={() => addSoft(skill)}
               >
                 + {skill}
               </Badge>

@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import type { CVFormData, PersonalInfo } from "@/lib/types/cv";
-import { useEffect } from "react";
 
 interface PersonalInfoStepProps {
   data: Partial<CVFormData>;
@@ -18,9 +17,11 @@ interface PersonalInfoStepProps {
 export function PersonalInfoStep({ data, onChange }: PersonalInfoStepProps) {
   const {
     register,
-    watch,
+    getValues,
     formState: { errors },
   } = useForm<PersonalInfo>({
+    // Nothing submits this form, so check each field as the person leaves it.
+    mode: "onBlur",
     resolver: zodResolver(personalInfoSchema),
     defaultValues: data.personalInfo || {
       fullName: "",
@@ -33,12 +34,12 @@ export function PersonalInfoStep({ data, onChange }: PersonalInfoStepProps) {
     },
   });
 
-  // Watch all fields and update parent on change
-  const formData = watch();
-
-  useEffect(() => {
-    onChange({ personalInfo: formData });
-  }, [formData, onChange]);
+  // Not watch() in an effect: it returns a new object every time, so the wizard
+  // would redraw this step, which would update the wizard, without end.
+  const field = (name: keyof PersonalInfo) =>
+    register(name, {
+      onChange: () => onChange({ personalInfo: getValues() }),
+    });
 
   return (
     <div className="space-y-6">
@@ -53,7 +54,7 @@ export function PersonalInfoStep({ data, onChange }: PersonalInfoStepProps) {
               <Input
                 id="fullName"
                 placeholder="John Doe"
-                {...register("fullName")}
+                {...field("fullName")}
               />
               {errors.fullName && (
                 <p className="text-sm text-destructive mt-1">
@@ -71,7 +72,7 @@ export function PersonalInfoStep({ data, onChange }: PersonalInfoStepProps) {
                   id="email"
                   type="email"
                   placeholder="john@example.com"
-                  {...register("email")}
+                  {...field("email")}
                 />
                 {errors.email && (
                   <p className="text-sm text-destructive mt-1">
@@ -88,7 +89,7 @@ export function PersonalInfoStep({ data, onChange }: PersonalInfoStepProps) {
                   id="phone"
                   type="tel"
                   placeholder="+254712345678"
-                  {...register("phone")}
+                  {...field("phone")}
                 />
                 {errors.phone && (
                   <p className="text-sm text-destructive mt-1">
@@ -105,7 +106,7 @@ export function PersonalInfoStep({ data, onChange }: PersonalInfoStepProps) {
               <Input
                 id="location"
                 placeholder="Nairobi, Kenya"
-                {...register("location")}
+                {...field("location")}
               />
               {errors.location && (
                 <p className="text-sm text-destructive mt-1">
@@ -131,7 +132,7 @@ export function PersonalInfoStep({ data, onChange }: PersonalInfoStepProps) {
                   id="linkedIn"
                   type="url"
                   placeholder="https://linkedin.com/in/johndoe"
-                  {...register("linkedIn")}
+                  {...field("linkedIn")}
                 />
                 {errors.linkedIn && (
                   <p className="text-sm text-destructive mt-1">
@@ -146,7 +147,7 @@ export function PersonalInfoStep({ data, onChange }: PersonalInfoStepProps) {
                   id="website"
                   type="url"
                   placeholder="https://johndoe.com"
-                  {...register("website")}
+                  {...field("website")}
                 />
                 {errors.website && (
                   <p className="text-sm text-destructive mt-1">
@@ -161,7 +162,7 @@ export function PersonalInfoStep({ data, onChange }: PersonalInfoStepProps) {
                   id="github"
                   type="url"
                   placeholder="https://github.com/johndoe"
-                  {...register("github")}
+                  {...field("github")}
                 />
                 {errors.github && (
                   <p className="text-sm text-destructive mt-1">
