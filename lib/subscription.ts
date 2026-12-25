@@ -1,6 +1,6 @@
 // lib/subscription.ts
 import { and, desc, eq, gt, inArray, isNull, or } from "drizzle-orm";
-import { db } from "@/lib/db";
+import { db, type DbExecutor } from "@/lib/db";
 import { cvUnlocks, subscriptions, templates } from "@/lib/db/schema";
 
 export type Tier = "free" | "starter" | "premium" | "annual" | "lifetime";
@@ -52,21 +52,25 @@ export async function isPaidUser(userId: string): Promise<boolean> {
 /**
  * Grant or extend a paid subscription after a confirmed payment.
  *
- * Called only from the M-Pesa callback / status reconciliation, and only after
- * the payment row has been verified. Renewing early extends from the existing
- * `endDate` rather than from now, so a user is never penalised for paying
- * before they lapse.
+ * Called only from `fulfilPayment`, inside its transaction and with the buyer's
+ * row locked — it reads the current end date and then writes a later one, so two
+ * unlocked callers would lose one of the extensions. Renewing early extends from
+ * the existing `endDate` rather than from now, so a user is never penalised for
+ * paying before they lapse.
  */
-export async function activateSubscription(params: {
-  userId: string;
-  tier: Tier;
-  durationDays: number;
-  amountKes: number;
-  mpesaReceiptNumber: string | null;
-}): Promise<Date> {
+export async function activateSubscription(
+  tx: DbExecutor,
+  params: {
+    userId: string;
+    tier: Tier;
+    durationDays: number;
+    amountKes: number;
+    mpesaReceiptNumber: string | null;
+  }
+): Promise<Date> {
   const now = new Date();
 
-  const [existing] = await db
+  const [existing] = await tx
     .select()
     .from(subscriptions)
     .where(
@@ -94,12 +98,12 @@ export async function activateSubscription(params: {
   };
 
   if (existing) {
-    await db
+    await tx
       .update(subscriptions)
       .set(values)
       .where(eq(subscriptions.id, existing.id));
   } else {
-    await db.insert(subscriptions).values({
+    await tx.insert(subscriptions).values({
       userId: params.userId,
       startDate: now,
       ...values,
@@ -164,13 +168,12 @@ export async function spendCvCredit(
   return bound.length > 0;
 }
 
-/** Record a purchased credit. Called from the payment callback. */
-export async function grantCvCredits(params: {
-  userId: string;
-  paymentId: string;
-  credits: number;
-}): Promise<void> {
-  await db.insert(cvUnlocks).values(
+/** Record a purchased credit. Called from `fulfilPayment`, in its transaction. */
+export async function grantCvCredits(
+  tx: DbExecutor,
+  params: { userId: string; paymentId: string; credits: number }
+): Promise<void> {
+  await tx.insert(cvUnlocks).values(
     Array.from({ length: params.credits }, () => ({
       userId: params.userId,
       paymentId: params.paymentId,

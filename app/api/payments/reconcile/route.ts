@@ -1,20 +1,23 @@
 // app/api/payments/reconcile/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq, lt } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, lt } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { payments, subscriptions } from "@/lib/db/schema";
-import { settlePendingPayment } from "@/lib/mpesa/settle";
+import { settlePayment } from "@/lib/mpesa/settle";
 import * as Sentry from "@sentry/nextjs";
 
 /**
  * Housekeeping sweep — run on a schedule.
  *
- * Two jobs:
+ * Four jobs:
  *  1. Settle payments left `pending` — a user who paid but whose callback was
  *     lost would otherwise never be granted what they bought. The status
  *     endpoint covers the case where the browser is still polling; this covers
  *     the user who closed the tab.
- *  2. Expire subscriptions past their endDate, so `getUserTier` stops
+ *  2. Retry payments that succeeded but were never delivered.
+ *  3. Give up on pushes nobody answered for a day, so they don't fill every
+ *     sweep. A late callback can still turn one into a success.
+ *  4. Expire subscriptions past their endDate, so `getUserTier` stops
  *     reporting a paid tier for someone who has lapsed.
  *
  * Protected by CRON_SECRET rather than a session, since no user is present.
@@ -28,6 +31,12 @@ import * as Sentry from "@sentry/nextjs";
 
 /** Give the STK prompt time to be answered before chasing it. */
 const PENDING_GRACE_MS = 5 * 60 * 1000;
+
+/** A prompt lasts about a minute; a day is far past any delayed callback. */
+const ABANDON_AFTER_MS = 24 * 60 * 60 * 1000;
+
+/** Per sweep, for each kind of work. Oldest first, so nothing is starved. */
+const BATCH_SIZE = 100;
 
 export async function GET(req: NextRequest) {
   return handleReconcile(req);
@@ -52,19 +61,64 @@ async function handleReconcile(req: NextRequest) {
   }
 
   try {
-    const cutoff = new Date(Date.now() - PENDING_GRACE_MS);
+    const now = Date.now();
+
+    const undelivered = await db
+      .select()
+      .from(payments)
+      .where(
+        and(
+          eq(payments.status, "success"),
+          isNull(payments.fulfilledAt),
+          // No account left to deliver to once the user has been deleted.
+          isNotNull(payments.userId)
+        )
+      )
+      .orderBy(asc(payments.createdAt))
+      .limit(BATCH_SIZE);
 
     const stale = await db
       .select()
       .from(payments)
-      .where(and(eq(payments.status, "pending"), lt(payments.createdAt, cutoff)))
-      .limit(100);
+      .where(
+        and(
+          eq(payments.status, "pending"),
+          lt(payments.createdAt, new Date(now - PENDING_GRACE_MS))
+        )
+      )
+      .orderBy(asc(payments.createdAt))
+      .limit(BATCH_SIZE);
 
     let settled = 0;
-    for (const payment of stale) {
-      const result = await settlePendingPayment(payment);
-      if (result.status !== "pending") settled++;
+    let delivered = 0;
+
+    // One bad row must not stop the rest from being looked at.
+    for (const payment of [...undelivered, ...stale]) {
+      try {
+        const result = await settlePayment(payment);
+        if (payment.status === "pending" && result.status !== "pending") settled++;
+        if (result.fulfilledAt) delivered++;
+      } catch (error) {
+        Sentry.captureException(error, { extra: { paymentId: payment.id } });
+        console.error(`Could not settle payment ${payment.id}:`, error);
+      }
     }
+
+    // Conditional on `pending`, so a callback that lands meanwhile wins.
+    const abandoned = await db
+      .update(payments)
+      .set({
+        status: "failed",
+        resultDesc: "No confirmation from Safaricom within a day",
+        completedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(payments.status, "pending"),
+          lt(payments.createdAt, new Date(now - ABANDON_AFTER_MS))
+        )
+      )
+      .returning({ id: payments.id });
 
     const expired = await db
       .update(subscriptions)
@@ -81,6 +135,9 @@ async function handleReconcile(req: NextRequest) {
       success: true,
       pendingChecked: stale.length,
       settled,
+      undeliveredFound: undelivered.length,
+      delivered,
+      abandoned: abandoned.length,
       expired: expired.length,
     });
   } catch (error) {

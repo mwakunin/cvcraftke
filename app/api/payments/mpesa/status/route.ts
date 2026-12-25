@@ -1,10 +1,11 @@
 // app/api/payments/mpesa/status/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "@/lib/db";
 import { payments } from "@/lib/db/schema";
 import { auth } from "@/lib/auth/auth";
-import { settlePendingPayment } from "@/lib/mpesa/settle";
+import { settlePayment } from "@/lib/mpesa/settle";
 import { getUserTier } from "@/lib/subscription";
 import * as Sentry from "@sentry/nextjs";
 
@@ -12,7 +13,8 @@ import * as Sentry from "@sentry/nextjs";
  * Polled by the client while the PIN prompt is on the user's phone.
  *
  * If the row is still pending, ask Safaricom directly — that way a callback
- * that never arrives doesn't leave a paying user stuck.
+ * that never arrives doesn't leave a paying user stuck. If it is paid but not
+ * delivered, polling retries the delivery.
  */
 export async function GET(req: NextRequest) {
   try {
@@ -22,11 +24,11 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const checkoutRequestId = req.nextUrl.searchParams.get("checkoutRequestId");
+    const paymentId = z.uuid().safeParse(req.nextUrl.searchParams.get("paymentId"));
 
-    if (!checkoutRequestId) {
+    if (!paymentId.success) {
       return NextResponse.json(
-        { error: "checkoutRequestId is required" },
+        { error: "paymentId is required" },
         { status: 400 }
       );
     }
@@ -37,7 +39,7 @@ export async function GET(req: NextRequest) {
       .from(payments)
       .where(
         and(
-          eq(payments.checkoutRequestId, checkoutRequestId),
+          eq(payments.id, paymentId.data),
           eq(payments.userId, session.user.id)
         )
       )
@@ -47,10 +49,12 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Payment not found" }, { status: 404 });
     }
 
-    const settled = await settlePendingPayment(payment);
+    const settled = await settlePayment(payment);
 
     return NextResponse.json({
       status: settled.status,
+      // Paid is not the same as delivered: the client waits for both.
+      delivered: settled.fulfilledAt !== null,
       resultDesc: settled.resultDesc,
       mpesaReceiptNumber: settled.mpesaReceiptNumber,
       // Let the client flip the UI the moment the tier actually changes.

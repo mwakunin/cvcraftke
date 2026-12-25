@@ -15,11 +15,16 @@ export function callbackSecret(): string {
   return secret;
 }
 
-export function callbackUrl(): string {
+/**
+ * The payment's own id goes in the path so a result can always be matched to
+ * its row, even if we never learned the CheckoutRequestID (the push timed out,
+ * or the write after it failed).
+ */
+export function callbackUrl(paymentId: string): string {
   const base = process.env.MPESA_CALLBACK_URL;
   if (!base) throw new Error("MPESA_CALLBACK_URL is not set");
 
-  return `${base.replace(/\/$/, "")}/${callbackSecret()}`;
+  return `${base.replace(/\/$/, "")}/${callbackSecret()}/${paymentId}`;
 }
 
 /** Constant-time-ish comparison so the secret can't be probed byte by byte. */

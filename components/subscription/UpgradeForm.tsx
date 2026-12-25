@@ -41,10 +41,10 @@ export function UpgradeForm({
   const [statusText, setStatusText] = useState("");
 
   // Held in a ref so the polling effect can stop itself without re-running.
-  const checkoutRef = useRef<string | null>(null);
+  const paymentIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (phase !== "waiting" || !checkoutRef.current) return;
+    if (phase !== "waiting" || !paymentIdRef.current) return;
 
     const startedAt = Date.now();
     let cancelled = false;
@@ -54,15 +54,19 @@ export function UpgradeForm({
 
       try {
         const res = await fetch(
-          `/api/payments/mpesa/status?checkoutRequestId=${encodeURIComponent(
-            checkoutRef.current!
+          `/api/payments/mpesa/status?paymentId=${encodeURIComponent(
+            paymentIdRef.current!
           )}`
         );
         const data = await res.json();
 
         if (cancelled) return;
 
-        if (data.status === "success") {
+        if (data.status === "success" && !data.delivered) {
+          // The money arrived and the purchase is being applied; the next poll
+          // retries it.
+          setStatusText("Payment received. Activating your purchase…");
+        } else if (data.status === "success") {
           setPhase("done");
           setStatusText("Payment received.");
           toast.success("Payment successful!");
@@ -120,7 +124,7 @@ export function UpgradeForm({
         return;
       }
 
-      checkoutRef.current = data.checkoutRequestId;
+      paymentIdRef.current = data.paymentId;
       setPhase("waiting");
       setStatusText(
         data.message || "Check your phone and enter your M-Pesa PIN."

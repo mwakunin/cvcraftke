@@ -1,12 +1,18 @@
 // app/api/payments/mpesa/initiate/route.ts
 import { NextRequest, NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { payments } from "@/lib/db/schema";
 import { auth } from "@/lib/auth/auth";
 import { aj, paymentRateLimiter } from "@/lib/arcjet";
 import { getProduct, PRODUCT_IDS } from "@/lib/plans";
-import { isMpesaConfigured, stkPush } from "@/lib/mpesa/client";
+import {
+  isMpesaConfigured,
+  StkPushNotSentError,
+  stkPush,
+  type StkPushResult,
+} from "@/lib/mpesa/client";
 import { maskPhone, normalizeKenyanPhone } from "@/lib/mpesa/phone";
 import { callbackUrl } from "@/lib/mpesa/callback-url";
 import * as Sentry from "@sentry/nextjs";
@@ -64,29 +70,63 @@ export async function POST(req: NextRequest) {
     // Price comes from our catalog, never from the request body.
     const product = getProduct(parsed.data.planId);
 
-    const push = await stkPush({
-      phone,
-      amount: product.amountKes,
-      accountReference: product.accountReference,
-      description: product.name,
-      callbackUrl: callbackUrl(),
-    });
+    // Record what we intend to sell before anything reaches the phone. If this
+    // fails, no one has been asked for money.
+    const [payment] = await db
+      .insert(payments)
+      .values({
+        userId: session.user.id,
+        planId: product.id,
+        amount: product.amountKes,
+        phone,
+        status: "pending",
+      })
+      .returning({ id: payments.id });
 
-    // Record what we intended to sell. The callback reads this back rather than
-    // trusting its own payload.
-    await db.insert(payments).values({
-      userId: session.user.id,
-      checkoutRequestId: push.checkoutRequestId,
-      merchantRequestId: push.merchantRequestId,
-      planId: product.id,
-      amount: product.amountKes,
-      phone,
-      status: "pending",
-    });
+    let push: StkPushResult;
+
+    try {
+      push = await stkPush({
+        phone,
+        amount: product.amountKes,
+        accountReference: product.accountReference,
+        description: product.name,
+        callbackUrl: callbackUrl(payment.id),
+      });
+    } catch (error) {
+      if (error instanceof StkPushNotSentError) {
+        await db
+          .update(payments)
+          .set({
+            status: "failed",
+            resultDesc: "The payment prompt was not sent",
+            completedAt: new Date(),
+          })
+          .where(eq(payments.id, payment.id));
+      }
+      // Otherwise the prompt may be ringing: leave the row pending so that the
+      // callback, which carries the payment id, can still settle it.
+      throw error;
+    }
+
+    try {
+      await db
+        .update(payments)
+        .set({
+          checkoutRequestId: push.checkoutRequestId,
+          merchantRequestId: push.merchantRequestId,
+        })
+        .where(eq(payments.id, payment.id));
+    } catch (error) {
+      // The prompt is on the customer's phone, so carry on: the callback finds
+      // the row by id. Only the poll's direct query to Safaricom is lost.
+      Sentry.captureException(error, { extra: { paymentId: payment.id } });
+      console.error("Could not save the CheckoutRequestID:", error);
+    }
 
     return NextResponse.json({
       success: true,
-      checkoutRequestId: push.checkoutRequestId,
+      paymentId: payment.id,
       message: push.customerMessage,
       phone: maskPhone(phone),
     });
