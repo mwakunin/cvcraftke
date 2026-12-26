@@ -1,55 +1,36 @@
 // app/api/user/profile/route.ts
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth/auth";
-import { db } from "@/lib/db";
-import { users } from "@/lib/db/schema";
 import { updateProfileSchema } from "@/lib/validations/auth";
-import { eq } from "drizzle-orm";
-import { z } from "zod";
+import {
+  handleApiError,
+  requireAuth,
+  successResponse,
+  validateBody,
+  withCookies,
+} from "@/lib/api-error";
 
 export async function PATCH(req: NextRequest) {
   try {
-    const session = await auth.api.getSession({
-      headers: req.headers,
-    });
+    await requireAuth(req.headers);
+    const data = await validateBody(req, updateProfileSchema);
 
-    if (!session) {
-      return NextResponse.json(
-        { message: "Unauthorized" },
-        { status: 401 }
-      );
-    }
-
-    const body = await req.json();
-    const data = updateProfileSchema.parse(body);
-
-    await db
-      .update(users)
-      .set({
+    // Better Auth keeps a copy of the user in a cookie for five minutes. Writing
+    // to the table directly would leave the old details on screen until then.
+    const { headers } = await auth.api.updateUser({
+      body: {
         name: data.name,
         phone: data.phone || null,
         location: data.location || null,
         bio: data.bio || null,
         website: data.website || null,
-        updatedAt: new Date(),
-      })
-      .where(eq(users.id, session.user.id));
-
-    return NextResponse.json({
-      success: true,
-      message: "Profile updated successfully",
+      },
+      headers: req.headers,
+      returnHeaders: true,
     });
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { message: error.issues[0].message },
-        { status: 400 }
-      );
-    }
 
-    return NextResponse.json(
-      { message: "Failed to update profile" },
-      { status: 500 }
-    );
+    return withCookies(successResponse({ saved: true }), headers);
+  } catch (error) {
+    return handleApiError(error);
   }
 }

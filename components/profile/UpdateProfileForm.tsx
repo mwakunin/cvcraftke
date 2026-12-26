@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Icons } from "@/components/ui/icons";
+import { messageOf, request } from "@/lib/request";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import type { Session } from "@/lib/auth/auth";
@@ -43,21 +44,11 @@ export function UpdateProfileForm({ user }: UpdateProfileFormProps) {
     setIsLoading(true);
 
     try {
-      const response = await fetch("/api/user/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-
-      if (response.ok) {
-        toast.success("Profile updated successfully!");
-        router.refresh();
-      } else {
-        const error = await response.json();
-        toast.error(error.message || "Failed to update profile");
-      }
-    } catch {
-      toast.error("An unexpected error occurred");
+      await request("/api/user/profile", { method: "PATCH", body: data });
+      toast.success("Profile saved");
+      router.refresh();
+    } catch (error) {
+      toast.error(messageOf(error));
     } finally {
       setIsLoading(false);
     }

@@ -147,6 +147,17 @@ export function successResponse<T>(data: T, status: number = 200): NextResponse 
   return NextResponse.json({ success: true, data }, { status });
 }
 
+/** Pass on cookies that Better Auth set, such as a refreshed session. */
+export function withCookies(
+  response: NextResponse,
+  headers: Headers
+): NextResponse {
+  for (const cookie of headers.getSetCookie()) {
+    response.headers.append("set-cookie", cookie);
+  }
+  return response;
+}
+
 // Standard error responses
 export const Errors = {
   Unauthorized: () => new ApiError(401, "Unauthorized", "UNAUTHORIZED"),

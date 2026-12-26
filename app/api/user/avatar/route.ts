@@ -1,9 +1,7 @@
 // app/api/user/avatar/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/auth";
-import { db } from "@/lib/db";
-import { users } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { withCookies } from "@/lib/api-error";
 import sharp from "sharp";
 import { nanoid } from "nanoid";
 import {
@@ -72,19 +70,14 @@ export async function POST(req: NextRequest) {
     const key = `${avatarFolder(session.user.id)}${nanoid()}.jpg`;
     const imageUrl = await uploadPublicObject(key, processedImage, "image/jpeg");
 
-    // Update user record
-    await db
-      .update(users)
-      .set({
-        image: imageUrl,
-        updatedAt: new Date(),
-      })
-      .where(eq(users.id, session.user.id));
-
-    return NextResponse.json({
-      success: true,
-      imageUrl,
+    // Through Better Auth, so the copy of the user in the cookie changes too.
+    const { headers } = await auth.api.updateUser({
+      body: { image: imageUrl },
+      headers: req.headers,
+      returnHeaders: true,
     });
+
+    return withCookies(NextResponse.json({ success: true, imageUrl }), headers);
   } catch (error) {
     console.error("Avatar upload error:", error);
     return NextResponse.json(
