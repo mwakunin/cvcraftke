@@ -93,6 +93,15 @@ export function PortfolioBuilder({
   const set = (changes: Partial<typeof form>) =>
     setForm((current) => ({ ...current, ...changes }));
 
+  // Only what was changed here is sent. A tab left open would otherwise put old
+  // settings back, such as a CV download that has since been turned off.
+  const [saved, setSaved] = useState(form);
+  const edits = Object.fromEntries(
+    Object.entries(form).filter(
+      ([key, value]) => value !== saved[key as keyof typeof form]
+    )
+  );
+
   const cv = cvs.find((candidate) => candidate.id === form.cvId) ?? cvs[0];
   const profile = buildPublicProfile(cv, form);
   const [addressStart, addressEnd] = portfolioAddress("|").split("|");
@@ -133,6 +142,7 @@ export function PortfolioBuilder({
         method: "PATCH",
         body: changes,
       });
+      setSaved({ ...saved, ...changes });
       toast.success(done);
       router.refresh();
     });
@@ -233,7 +243,7 @@ export function PortfolioBuilder({
                   </div>
                   <p className="text-sm text-muted-foreground">
                     {portfolio
-                      ? "If you change this, links you have already shared stop working."
+                      ? "If you change this, links you have already shared stop working, and someone else can take the old address."
                       : "Letters, numbers and hyphens, at least 3."}
                   </p>
                 </div>
@@ -388,25 +398,34 @@ export function PortfolioBuilder({
 
         <Card className="border-primary">
           <CardContent className="flex flex-wrap items-center justify-between gap-4 p-6">
-            <p className="min-w-0 text-sm [overflow-wrap:anywhere]">
-              {portfolio?.isPublished ? (
-                <a
-                  href={portfolioUrl(portfolio.subdomain)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-medium text-primary underline"
-                >
-                  {portfolioAddress(portfolio.subdomain)}
-                </a>
-              ) : (
-                <>
-                  {portfolio ? "Visitors see “page not found” at " : "Will be at "}
-                  <span className="font-medium">
-                    {portfolioAddress(form.subdomain || "yourname")}
-                  </span>
-                </>
+            <div className="min-w-0 space-y-1 text-sm">
+              <p className="[overflow-wrap:anywhere]">
+                {portfolio?.isPublished ? (
+                  <a
+                    href={portfolioUrl(portfolio.subdomain)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-primary underline"
+                  >
+                    {portfolioAddress(portfolio.subdomain)}
+                  </a>
+                ) : (
+                  <>
+                    {portfolio ? "Visitors see “page not found” at " : "Will be at "}
+                    <span className="font-medium">
+                      {portfolioAddress(form.subdomain || "yourname")}
+                    </span>
+                  </>
+                )}
+              </p>
+              {form.showResume && (
+                // Said here too: it starts switched on, on a tab nobody has to open.
+                <p className="text-muted-foreground">
+                  Visitors can download your CV, with your phone number and email
+                  on it. You can turn that off under Features.
+                </p>
               )}
-            </p>
+            </div>
             <div className="flex flex-wrap gap-3">
               {portfolio ? (
                 <>
@@ -418,12 +437,12 @@ export function PortfolioBuilder({
                       // taking their page down.
                       portfolio.isPublished
                         ? save({ isPublished: false }, "Unpublished")
-                        : save({ ...form, isPublished: true }, "Published")
+                        : save({ ...edits, isPublished: true }, "Published")
                     }
                   >
                     {portfolio.isPublished ? "Unpublish" : "Publish"}
                   </Button>
-                  <Button disabled={busy} onClick={() => save(form, "Saved")}>
+                  <Button disabled={busy} onClick={() => save(edits, "Saved")}>
                     Save changes
                   </Button>
                 </>

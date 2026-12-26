@@ -1,7 +1,8 @@
+import * as Sentry from "@sentry/nextjs";
 import { and, eq } from "drizzle-orm";
 import { ApiError, Errors, isUniqueViolation } from "@/lib/api-error";
 import { db } from "@/lib/db";
-import { cvs } from "@/lib/db/schema";
+import { cvs, portfolioAnalytics } from "@/lib/db/schema";
 
 /** A portfolio publishes the CV it points at, so it must be the user's own. */
 export async function assertOwnsCv(userId: string, cvId: string) {
@@ -27,5 +28,21 @@ export async function saveWithUniqueName<T>(write: () => Promise<T>) {
       "That address is already taken. Try another.",
       "NAME_TAKEN"
     );
+  }
+}
+
+/**
+ * Count something a visitor has already done. A failure is reported to us, not
+ * to them: told that their message wasn't sent, they would send it again.
+ */
+export async function countEvent(
+  portfolioId: string,
+  event: "contact_form" | "resume_download"
+) {
+  try {
+    await db.insert(portfolioAnalytics).values({ portfolioId, event });
+  } catch (error) {
+    console.error(`Couldn't count a ${event}:`, error);
+    Sentry.captureException(error);
   }
 }
