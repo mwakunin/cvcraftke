@@ -42,14 +42,13 @@ export function contentOf(cv: CvSource): string[] {
 type Item = Awaited<ReturnType<typeof draw>>["pages"][number][number];
 
 /** Pairs of strings printed on top of each other. */
-function overlaps(page: Item[]): string[] {
+export function overlaps(page: Item[]): string[] {
   const found: string[] = [];
   page.forEach((a, index) => {
     for (const b of page.slice(index + 1)) {
       const sideBySide = a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1;
-      const sameLine = Math.abs(a.y - b.y) < 0.5;
       const apart = Math.abs(a.y - b.y) >= Math.min(a.fontSize, b.fontSize) * 0.8;
-      if (!sideBySide && !sameLine && !apart) found.push(`${a.str} / ${b.str}`);
+      if (!sideBySide && !apart) found.push(`${a.str} / ${b.str}`);
     }
   });
   return found;

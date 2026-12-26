@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { SAMPLE_CV } from "@/lib/sample-cv";
 import { TEMPLATES } from "@/lib/templates";
-import { contentOf, draw, squash } from "@/lib/test/pdf";
+import { contentOf, draw, overlaps, squash } from "@/lib/test/pdf";
+
+const marks = (count: number) =>
+  Array.from({ length: count }, (_, i) => `Mark${i}`);
 
 describe.each(TEMPLATES)("$name", ({ id }) => {
   it("prints everything in the CV", async () => {
@@ -20,6 +23,37 @@ describe.each(TEMPLATES)("$name", ({ id }) => {
       personalInfo: { ...SAMPLE_CV.personalInfo, fullName },
     });
     expect(text.slice(0, squash(fullName).length)).toBe(squash(fullName));
+  });
+
+  // Each of these is taller than a page while being short in characters, or is
+  // a single piece that no page could hold.
+  it.each([
+    ["a summary of many short lines", 80, { summary: marks(80).join("\n") }],
+    [
+      "a job described in many short lines",
+      80,
+      { experience: [{ ...SAMPLE_CV.experience[0], achievements: [], description: marks(80).join("\n") }] },
+    ],
+    [
+      "one enormous bullet",
+      900,
+      { experience: [{ ...SAMPLE_CV.experience[0], achievements: [marks(900).join(" ")] }] },
+    ],
+    [
+      "a very long list of skills",
+      200,
+      { skills: { ...SAMPLE_CV.skills, technical: marks(200) } },
+    ],
+  ])("continues %s on the next page", async (_, count, part) => {
+    const { pages } = await draw({ ...SAMPLE_CV, ...part, templateId: id });
+
+    expect(pages.length).toBeGreaterThan(1);
+    const words = pages.flat().map((item) => item.str).join(" ");
+    expect(new Set(words.match(/Mark\d+/g)).size).toBe(count);
+    for (const page of pages) {
+      expect(Math.min(...page.map((item) => item.y))).toBeGreaterThan(30);
+      expect(overlaps(page)).toEqual([]);
+    }
   });
 
   it("copes with an empty CV", async () => {

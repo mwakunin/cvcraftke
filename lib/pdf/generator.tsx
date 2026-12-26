@@ -248,6 +248,13 @@ interface PieceProps {
  */
 const KEEP_TOGETHER = 600;
 
+/** A line of its own takes the same room however short it is. */
+const isLong = (text: string) =>
+  text.length > KEEP_TOGETHER || text.split("\n").length > 12;
+
+/** Skills drawn as chips in one piece: about a third of a narrow column. */
+const CHIPS_TOGETHER = 30;
+
 const ENTRY_GAP = 9;
 const GROUP_GAP = 5;
 
@@ -313,19 +320,20 @@ function Entry({
   const datesInMargin = design.dates === "margin" && !narrow;
   const datesBeside = !datesInMargin && !narrow;
   const indent = datesInMargin ? PAGE.dates : 0;
-  const longText = entry.text.length > KEEP_TOGETHER;
+  const longText = isLong(entry.text);
 
   const dates = entry.dates ? (
     <Text style={[styles.dates, tint]}>{entry.dates}</Text>
   ) : null;
-  const bullets = entry.bullets.map((bullet, index) => (
-    <View key={index} style={styles.bullet}>
+  const drawBullet = (bullet: string) => (
+    <View style={styles.bullet}>
       <Text style={styles.bulletMark}>•</Text>
       <Text style={styles.bulletText}>{bullet}</Text>
     </View>
-  ));
+  );
   // The title takes its first bullet with it, unless there is text to go first.
-  const held = entry.text ? 0 : 1;
+  const [first] = entry.bullets;
+  const held = first && !entry.text && !isLong(first) ? 1 : 0;
 
   const opening = (
     <>
@@ -341,7 +349,7 @@ function Entry({
       {entry.text && !longText ? (
         <Text style={styles.entryText}>{entry.text}</Text>
       ) : null}
-      {bullets.slice(0, held)}
+      {held ? drawBullet(first) : null}
     </>
   );
 
@@ -363,48 +371,82 @@ function Entry({
           {entry.text}
         </Text>
       ) : null}
-      {bullets.slice(held).map((bullet, index) => (
-        <Block key={index} space={0} indent={indent} ink={ink}>
-          {bullet}
-        </Block>
-      ))}
+      {entry.bullets.slice(held).map((bullet, index) =>
+        isLong(bullet) ? (
+          <Text key={index} style={[styles.entryText, tint, { marginLeft: indent }]}>
+            •  {bullet}
+          </Text>
+        ) : (
+          <Block key={index} space={0} indent={indent} ink={ink}>
+            {drawBullet(bullet)}
+          </Block>
+        )
+      )}
     </>
   );
 }
 
+/** `lead` is the section heading, kept with the start of the first group. */
 function SkillGroup({
   group,
   design,
   styles,
   ink,
-}: PieceProps & { group: { label: string; items: string[] } }) {
+  space,
+  lead,
+}: PieceProps & {
+  group: { label: string; items: string[] };
+  space: number;
+  lead: ReactNode;
+}) {
   const tint = ink ? { color: ink, borderColor: ink } : {};
 
   if (design.skills === "text") {
-    return (
+    const items = group.items.join(", ");
+    const text = (
       <Text style={tint}>
         {group.label ? (
           <Text style={styles.groupLabel}>{group.label}: </Text>
         ) : null}
-        {group.items.join(", ")}
+        {items}
       </Text>
+    );
+    return isLong(items) ? (
+      <>
+        <Block space={space} ink={ink}>
+          {lead}
+        </Block>
+        {text}
+      </>
+    ) : (
+      <Block space={space} ink={ink}>
+        {lead}
+        {text}
+      </Block>
     );
   }
 
-  return (
-    <>
-      {group.label ? (
+  const pieces = Array.from(
+    { length: Math.ceil(group.items.length / CHIPS_TOGETHER) },
+    (_, index) =>
+      group.items.slice(index * CHIPS_TOGETHER, (index + 1) * CHIPS_TOGETHER)
+  );
+
+  return pieces.map((items, piece) => (
+    <Block key={piece} space={piece === 0 ? space : 1} ink={ink}>
+      {piece === 0 ? lead : null}
+      {piece === 0 && group.label ? (
         <Text style={[styles.groupLabel, tint]}>{group.label}</Text>
       ) : null}
       <View style={styles.chips}>
-        {group.items.map((item, index) => (
+        {items.map((item, index) => (
           <Text key={index} style={[styles.chip, tint]}>
             {item}
           </Text>
         ))}
       </View>
-    </>
-  );
+    </Block>
+  ));
 }
 
 function Section({
@@ -426,7 +468,7 @@ function Section({
     <>
       {text ? (
         <View
-          wrap={text.length > KEEP_TOGETHER}
+          wrap={isLong(text)}
           style={{ marginTop: space }}
         >
           {heading}
@@ -446,10 +488,13 @@ function Section({
       ))}
 
       {groups.map((group, index) => (
-        <Block key={index} space={index === 0 ? space : GROUP_GAP} ink={ink}>
-          {index === 0 ? heading : null}
-          <SkillGroup group={group} {...shared} />
-        </Block>
+        <SkillGroup
+          key={index}
+          group={group}
+          space={index === 0 ? space : GROUP_GAP}
+          lead={index === 0 ? heading : null}
+          {...shared}
+        />
       ))}
     </>
   );
