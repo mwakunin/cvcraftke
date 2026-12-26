@@ -2,10 +2,10 @@
 import { NextRequest } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db, withTransaction } from "@/lib/db";
-import { aiUsage, coverLetters, cvs, users } from "@/lib/db/schema";
+import { aiUsage, coverLetters, cvs } from "@/lib/db/schema";
 import { generateText } from "@/lib/ai/bedrock";
 import { cvToPlainText } from "@/lib/ai/cv-text";
-import { lettersLeft } from "@/lib/allowance";
+import { lettersLeft, takeTurns } from "@/lib/allowance";
 import { CV_PROMPTS } from "@/lib/ai/prompts";
 import {
   ApiError,
@@ -96,13 +96,8 @@ export async function POST(req: NextRequest) {
 
     const id = await withTransaction(async (tx) => {
       if (!isPaid) {
-        // Another may have been written while this one was. Locking the account
-        // makes the two take turns here, so only the first is saved.
-        await tx
-          .select({ id: users.id })
-          .from(users)
-          .where(eq(users.id, user.id))
-          .for("no key update");
+        // Another may have been written while this one was. Only the first is saved.
+        await takeTurns(user.id, tx);
         if ((await lettersLeft(user.id, tx)).count === 0) throw allowanceSpent();
       }
       await tx.insert(aiUsage).values({

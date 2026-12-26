@@ -5,7 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Icons } from "@/components/ui/icons";
 import { signInWithGoogle } from "@/lib/auth/client";
 
-export function GoogleButton({ disabled }: { disabled?: boolean }) {
+export function GoogleButton({
+  disabled,
+  next,
+}: {
+  disabled?: boolean;
+  /** The page to come back to. */
+  next?: string;
+}) {
   const [leaving, setLeaving] = useState(false);
 
   return (
@@ -17,7 +24,7 @@ export function GoogleButton({ disabled }: { disabled?: boolean }) {
       onClick={async () => {
         setLeaving(true);
         // On success the browser goes to Google. Otherwise, let them try again.
-        if (!(await signInWithGoogle())) setLeaving(false);
+        if (!(await signInWithGoogle(next))) setLeaving(false);
       }}
     >
       <Icons.google />

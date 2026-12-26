@@ -44,13 +44,16 @@ const SEARCH_FROM = 9;
 
 export function CVsList({ items }: { items: ListedCv[] }) {
   const [query, setQuery] = useState("");
+  const canSearch = items.length >= SEARCH_FROM;
+  // Deleting a CV can take the box away while there is still a name in it.
+  const wanted = canSearch ? query.trim().toLowerCase() : "";
   const shown = items.filter(({ cv }) =>
-    cv.title.toLowerCase().includes(query.trim().toLowerCase())
+    cv.title.toLowerCase().includes(wanted)
   );
 
   return (
     <>
-      {items.length >= SEARCH_FROM && (
+      {canSearch && (
         <Input
           type="search"
           aria-label="Find a CV by name"

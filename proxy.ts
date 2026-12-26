@@ -44,7 +44,7 @@ export async function proxy(request: NextRequest) {
 
   if (isProtectedRoute && !session) {
     const url = new URL("/login", request.url);
-    url.searchParams.set("callbackUrl", pathname);
+    url.searchParams.set("callbackUrl", pathname + search);
     return NextResponse.redirect(url);
   }
 

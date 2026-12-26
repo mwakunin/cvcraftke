@@ -176,6 +176,14 @@ test("signed-in pages", async ({ page }) => {
   await tabs.getByRole("link", { name: "Account" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+
+  // Signing in goes on to the page they were after.
+  await page.goto("/settings");
+  await page.waitForURL("**/login?callbackUrl=%2Fsettings");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.waitForURL("**/settings");
 });
 
 test("a website, and changing it in two tabs", async ({ page, context }) => {

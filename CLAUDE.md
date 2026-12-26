@@ -256,6 +256,9 @@ only when the model has answered, so a failure costs nothing. The routes and the
 it, so they always agree. Arcjet only limits how fast someone may try. The day starts at midnight in
 Kenya.
 
+The model takes seconds to answer, so a route counts twice: before asking, and again as it records the
+use, after `takeTurns()`. Without the second, requests sent together would all get the last one.
+
 ### Entitlements
 
 Template access is the paywall, and there are **two ways to hold it** — an active subscription

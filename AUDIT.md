@@ -291,6 +291,10 @@ plus Go-Live review), and a scheduler pointed at `POST /api/payments/reconcile`.
 - [x] **73. `pnpm db:seed` needed a `.env.local`,** so it failed on a server.
 - [x] **74. The next person at a shared computer was shown the last one's name and job.** Signing up takes
       them out of the tab now, and the copy waiting for the first CV is dropped after a week.
+- [x] **75. AI suggestions asked for at once went past three a day,** up to eight. They are counted again
+      as each is recorded, like the free letter in 66.
+- [x] **76. Signing in always led to the dashboard,** whatever page had been asked for.
+- [x] **77. Deleting a CV while searching could hide the rest,** with no search box left to clear.
 
 ---
 
@@ -307,7 +311,6 @@ plus Go-Live review), and a scheduler pointed at `POST /api/payments/reconcile`.
 **Smaller**
 
 - [ ] A CV's text has no length limit, and downloading one has no rate limit.
-- [ ] `/login` ignores the `callbackUrl` that `proxy.ts` sends.
 - [ ] `users.isBanned` is stored and never checked.
 - [ ] The wizard has no step for certifications or projects.
 - [ ] M-Pesa Ratiba (auto-renewal) and automated refunds through the B2C API.

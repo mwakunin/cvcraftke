@@ -188,6 +188,25 @@ describe.each([
     expect(mocks.generateText).not.toHaveBeenCalled();
   });
 
+  it("gives out the last one once when two are asked for together", async () => {
+    answer(suggestions);
+    await use("summary", "wanjiru");
+    await use("experience", "wanjiru");
+    let second: Response | undefined;
+    mocks.generateText.mockImplementationOnce(async () => {
+      // Another request, answered while the first is still waiting.
+      second = await route(req(body));
+      return mocks.generateText();
+    });
+
+    const first = await route(req(body));
+
+    expect(second?.status).toBe(200);
+    expect(first.status).toBe(429);
+    expect((await first.json()).error).toMatch(/free plan includes 3/);
+    expect(await db.select().from(aiUsage)).toHaveLength(3);
+  });
+
   it("limits a free user's attempts, since failed ones aren't counted", async () => {
     mocks.protect.mockResolvedValue({ isDenied: () => true });
 

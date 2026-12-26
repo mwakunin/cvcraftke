@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, inArray } from "drizzle-orm";
 import { db, type DbExecutor } from "@/lib/db";
-import { aiUsage } from "@/lib/db/schema";
+import { aiUsage, users } from "@/lib/db/schema";
 import { DAY_MS, startOfDay } from "@/lib/kenyan-time";
 import { FREE_TIER_LIMITS } from "@/lib/plans";
 
@@ -32,14 +32,30 @@ async function usedSince(
   return rows.flatMap((row) => row.createdAt ?? []);
 }
 
+/**
+ * Makes requests from one account take turns until the transaction ends. Count
+ * again after it: another may have been recorded while the model was writing.
+ */
+export async function takeTurns(userId: string, tx: DbExecutor) {
+  await tx
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.id, userId))
+    .for("no key update");
+}
+
 const left = (limit: number, used: number) => Math.max(0, limit - used);
 
 /** AI suggestions left today. The day starts at midnight in Kenya. */
-export async function suggestionsLeft(userId: string): Promise<number> {
+export async function suggestionsLeft(
+  userId: string,
+  executor?: DbExecutor
+): Promise<number> {
   const used = await usedSince(
     userId,
     ["summary", "experience"],
-    startOfDay()
+    startOfDay(),
+    executor
   );
   return left(FREE_TIER_LIMITS.aiSuggestionsPerDay, used.length);
 }

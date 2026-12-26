@@ -1,12 +1,19 @@
 import type { NextRequest } from "next/server";
-import { suggestionsLeft } from "@/lib/allowance";
+import { suggestionsLeft, takeTurns } from "@/lib/allowance";
 import { ApiError } from "@/lib/api-error";
 import { generateText, parseJsonResponse } from "@/lib/ai/bedrock";
 import { aiAttemptLimiter, aiRateLimiterPremium, aj } from "@/lib/arcjet";
-import { db } from "@/lib/db";
+import { withTransaction } from "@/lib/db";
 import { aiUsage } from "@/lib/db/schema";
 import { FREE_TIER_LIMITS } from "@/lib/plans";
 import { isPaidUser } from "@/lib/subscription";
+
+const allowanceSpent = () =>
+  new ApiError(
+    429,
+    `The free plan includes ${FREE_TIER_LIMITS.aiSuggestionsPerDay} AI suggestions a day, and you've had today's. Upgrade for more.`,
+    "ALLOWANCE_SPENT"
+  );
 
 /**
  * Ask for wording suggestions and count them against the user's allowance.
@@ -21,11 +28,7 @@ export async function suggest<T>(
 ): Promise<T> {
   const isPaid = await isPaidUser(userId);
   if (!isPaid && (await suggestionsLeft(userId)) === 0) {
-    throw new ApiError(
-      429,
-      `The free plan includes ${FREE_TIER_LIMITS.aiSuggestionsPerDay} AI suggestions a day, and you've had today's. Upgrade for more.`,
-      "ALLOWANCE_SPENT"
-    );
+    throw allowanceSpent();
   }
 
   const decision = await aj
@@ -48,11 +51,18 @@ export async function suggest<T>(
   });
   const suggestions = parseJsonResponse<T>(generated.text);
 
-  await db.insert(aiUsage).values({
-    userId,
-    type,
-    tokensUsed: generated.inputTokens + generated.outputTokens,
-    model: generated.modelId,
+  await withTransaction(async (tx) => {
+    if (!isPaid) {
+      // Others may have been answered while this one was.
+      await takeTurns(userId, tx);
+      if ((await suggestionsLeft(userId, tx)) === 0) throw allowanceSpent();
+    }
+    await tx.insert(aiUsage).values({
+      userId,
+      type,
+      tokensUsed: generated.inputTokens + generated.outputTokens,
+      model: generated.modelId,
+    });
   });
 
   return suggestions;

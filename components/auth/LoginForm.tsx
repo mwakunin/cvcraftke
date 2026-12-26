@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/button";
 import { signInWithEmail } from "@/lib/auth/client";
 import { loginSchema, type LoginInput } from "@/lib/validations/auth";
 
-export function LoginForm() {
+/** `next` is the page to go to once they are in. */
+export function LoginForm({ next }: { next: string }) {
   const router = useRouter();
   const {
     register,
@@ -20,9 +21,9 @@ export function LoginForm() {
   } = useForm<LoginInput>({ resolver: zodResolver(loginSchema) });
 
   const onSubmit = async (data: LoginInput) => {
-    const result = await signInWithEmail(data.email, data.password);
+    const result = await signInWithEmail(data.email, data.password, next);
     if (result.success) {
-      router.push("/dashboard");
+      router.push(next);
       router.refresh();
     }
   };
@@ -33,7 +34,7 @@ export function LoginForm() {
       noValidate
       className="flex flex-col gap-5"
     >
-      <GoogleButton disabled={isSubmitting} />
+      <GoogleButton disabled={isSubmitting} next={next} />
       <p className="-mb-1.5 text-muted-foreground">Or use your email</p>
       <Field
         id="email"
