@@ -272,6 +272,13 @@ plus Go-Live review), and a scheduler pointed at `POST /api/payments/reconcile`.
 - [x] **62. Long CVs lost text at the foot of a page:** many short lines, one very long bullet, or a
       long list of skills.
 - [x] **63. Changing a job's description did nothing** once its AI bullets had been accepted.
+- [x] **64. A website's old settings could come back.** Each save sent every setting, so a tab left open
+      could turn a CV download on again. Only what was changed is sent now.
+- [x] **65. Publishing a website didn't say that it shares a phone number.** The CV download starts
+      switched on, and the only warning was on a tab nobody has to open.
+- [x] **66. Two cover letters asked for at once were both free.** The limit is checked again as the
+      letter is saved.
+- [x] **67. A message that was sent could be reported as not sent,** if counting it failed.
 
 ---
 

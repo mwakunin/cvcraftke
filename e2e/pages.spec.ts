@@ -2,8 +2,17 @@
 // read and used by everyone, and it doesn't wait for scripts to appear.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
+import { SAMPLE_CV } from "@/lib/sample-cv";
 import { APP_URL } from "./settings";
-import { NAME, newAddress, PASSWORD, signIn, signUp, test } from "./test";
+import {
+  givePremium,
+  NAME,
+  newAddress,
+  PASSWORD,
+  signIn,
+  signUp,
+  test,
+} from "./test";
 
 // The narrowest phone in common use.
 test.use({ viewport: { width: 360, height: 740 }, isMobile: true });
@@ -147,4 +156,46 @@ test("signed-in pages", async ({ page }) => {
   await tabs.getByRole("link", { name: "Account" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+});
+
+test("a website, and changing it in two tabs", async ({ page, context }) => {
+  const email = newAddress();
+  await signUp(page, email);
+  await signIn(page, email, PASSWORD);
+  await givePremium(page, email);
+  const cv = await page.request.post("/api/cv", {
+    data: { ...SAMPLE_CV, templateId: "classic-professional" },
+  });
+  expect(cv.status()).toBe(201);
+
+  await page.goto("/dashboard/portfolios/new");
+  // Publishing puts a phone number within anyone's reach, so it says so.
+  await expect(page.getByText("Visitors can download your CV")).toBeVisible();
+  await expectGoodPage(page);
+  const name = `wanjiru-${Date.now()}`;
+  await page.getByLabel("Address").fill(name);
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await page.waitForURL(/\/dashboard\/portfolios\/[0-9a-f-]{36}$/);
+  await expectGoodPage(page);
+
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await other.getByRole("tab", { name: "Features" }).click();
+  await other.getByLabel("CV download").uncheck();
+  await other.getByRole("button", { name: "Save changes" }).click();
+  await expect(other.getByText("Saved", { exact: true })).toBeVisible();
+
+  // The first tab still shows the download as on. Saving there mustn't bring it back.
+  await page.getByRole("tab", { name: "Design" }).click();
+  await page.getByRole("radio", { name: "Minimal" }).check();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+
+  await page.goto(`/portfolio/${name}`);
+  await expect(
+    page.getByRole("heading", { name: SAMPLE_CV.personalInfo.fullName })
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Send a message" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download CV" })).toHaveCount(0);
+  await expectGoodPage(page);
 });

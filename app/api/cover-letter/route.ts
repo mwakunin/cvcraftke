@@ -2,7 +2,7 @@
 import { NextRequest } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db, withTransaction } from "@/lib/db";
-import { aiUsage, coverLetters, cvs } from "@/lib/db/schema";
+import { aiUsage, coverLetters, cvs, users } from "@/lib/db/schema";
 import { generateText } from "@/lib/ai/bedrock";
 import { cvToPlainText } from "@/lib/ai/cv-text";
 import { lettersLeft } from "@/lib/allowance";
@@ -25,6 +25,13 @@ import { FREE_TIER_LIMITS } from "@/lib/plans";
 import { isPaidUser } from "@/lib/subscription";
 import { newCoverLetterSchema } from "@/lib/validations/cover-letter";
 
+const allowanceSpent = () =>
+  new ApiError(
+    403,
+    `The free plan includes ${FREE_TIER_LIMITS.coverLettersPerWeek} cover letter a week, and you've had this week's. Upgrade to write more.`,
+    "ALLOWANCE_SPENT"
+  );
+
 /** Write a letter and save it, so that leaving the page can't lose it. */
 export async function POST(req: NextRequest) {
   try {
@@ -44,11 +51,7 @@ export async function POST(req: NextRequest) {
 
     const isPaid = await isPaidUser(user.id);
     if (!isPaid && (await lettersLeft(user.id)).count === 0) {
-      throw new ApiError(
-        403,
-        `The free plan includes ${FREE_TIER_LIMITS.coverLettersPerWeek} cover letter a week, and you've had this week's. Upgrade to write more.`,
-        "ALLOWANCE_SPENT"
-      );
+      throw allowanceSpent();
     }
 
     const decision = await aj
@@ -92,6 +95,16 @@ export async function POST(req: NextRequest) {
     });
 
     const id = await withTransaction(async (tx) => {
+      if (!isPaid) {
+        // Another may have been written while this one was. Locking the account
+        // makes the two take turns here, so only the first is saved.
+        await tx
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(users.id, user.id))
+          .for("no key update");
+        if ((await lettersLeft(user.id, tx)).count === 0) throw allowanceSpent();
+      }
       await tx.insert(aiUsage).values({
         userId: user.id,
         type: "cover_letter",

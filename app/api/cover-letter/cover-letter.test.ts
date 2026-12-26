@@ -40,6 +40,13 @@ import { GET as download } from "./[id]/download/route";
 
 const { db, reset } = dbModule as unknown as TestDbModule;
 
+const ANSWER = {
+  text: "I would like this job.",
+  inputTokens: 900,
+  outputTokens: 100,
+  modelId: "m",
+};
+
 let cvId: string;
 let otherCvId: string;
 
@@ -73,12 +80,7 @@ const writeLetter = async (changes = {}) => {
 beforeEach(async () => {
   await reset();
   vi.clearAllMocks();
-  mocks.generateText.mockResolvedValue({
-    text: "I would like this job.",
-    inputTokens: 900,
-    outputTokens: 100,
-    modelId: "m",
-  });
+  mocks.generateText.mockResolvedValue(ANSWER);
   const now = new Date();
   await db.insert(users).values(
     ["owner", "other"].map((id) => ({
@@ -173,6 +175,20 @@ describe("the free plan's weekly letter", () => {
     const days = (next!.getTime() - Date.now()) / (24 * 60 * 60 * 1000);
     expect(days).toBeGreaterThan(6.9);
     expect(days).toBeLessThanOrEqual(7);
+  });
+
+  it("is still one when another is asked for while it is being written", async () => {
+    let second: Response | undefined;
+    mocks.generateText.mockImplementationOnce(async () => {
+      second = await write(req(form()));
+      return ANSWER;
+    });
+    const first = await write(req(form()));
+
+    expect(second?.status).toBe(201);
+    expect(first.status).toBe(403);
+    expect(await db.select().from(coverLetters)).toHaveLength(1);
+    expect(await db.select().from(aiUsage)).toHaveLength(1);
   });
 
   it("isn't used up by a failure", async () => {

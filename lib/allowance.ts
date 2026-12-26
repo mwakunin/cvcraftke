@@ -1,5 +1,5 @@
 import { and, desc, eq, gte, inArray } from "drizzle-orm";
-import { db } from "@/lib/db";
+import { db, type DbExecutor } from "@/lib/db";
 import { aiUsage } from "@/lib/db/schema";
 import { DAY_MS, startOfDay } from "@/lib/kenyan-time";
 import { FREE_TIER_LIMITS } from "@/lib/plans";
@@ -15,9 +15,10 @@ const WEEK_MS = 7 * DAY_MS;
 async function usedSince(
   userId: string,
   types: string[],
-  since: Date
+  since: Date,
+  executor: DbExecutor = db
 ): Promise<Date[]> {
-  const rows = await db
+  const rows = await executor
     .select({ createdAt: aiUsage.createdAt })
     .from(aiUsage)
     .where(
@@ -45,13 +46,15 @@ export async function suggestionsLeft(userId: string): Promise<number> {
 
 /** Cover letters left, and when there is another if there are none. */
 export async function lettersLeft(
-  userId: string
+  userId: string,
+  executor?: DbExecutor
 ): Promise<{ count: number; next: Date | null }> {
   const limit = FREE_TIER_LIMITS.coverLettersPerWeek;
   const used = await usedSince(
     userId,
     ["cover_letter"],
-    new Date(Date.now() - WEEK_MS)
+    new Date(Date.now() - WEEK_MS),
+    executor
   );
   const count = left(limit, used.length);
 
