@@ -41,4 +41,8 @@ export const appEnv: Record<string, string> = {
   // address it accepts that never can be.
   ARCJET_KEY: "stand-in",
   ARCJET_BASE_URL: "https://decide.arcjet.orb.local",
+  // The browser sends to these itself, where the stand-ins can't catch it. They
+  // may be set in the terminal rather than in a file.
+  NEXT_PUBLIC_POSTHOG_KEY: "",
+  NEXT_PUBLIC_SENTRY_DSN: "",
 };

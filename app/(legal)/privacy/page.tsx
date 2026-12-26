@@ -93,10 +93,12 @@ export default function PrivacyPolicyPage() {
       <h2 className="heading-block pt-5">How long we keep it</h2>
       <p>
         Account and CV data is kept while your account is open. You can delete
-        your account yourself, from Settings. Your CVs, cover letters,
-        portfolios, and profile picture are removed straight away, and drop out
-        of our database backups within 30 days. Payment records are kept for
-        seven years, as tax law requires, but are no longer linked to an account.
+        your account yourself, from Settings. Your CVs, cover letters, and
+        portfolios are removed straight away, and drop out of our database
+        backups within 30 days. Your profile picture is removed at the same
+        time; if that fails, we are told and remove it by hand. Payment records
+        are kept for seven years, as tax law requires, but are no longer linked
+        to an account.
       </p>
 
       <h2 className="heading-block pt-5">Your rights</h2>

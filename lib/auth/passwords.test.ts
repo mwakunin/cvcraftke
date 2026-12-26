@@ -7,14 +7,29 @@ import type { TestDbModule } from "@/lib/test/db";
 const mocks = vi.hoisted(() => {
   process.env.BETTER_AUTH_SECRET = "test-secret-test-secret-test-secret";
   process.env.BETTER_AUTH_URL = "http://localhost:3000";
+  process.env.NEXT_PUBLIC_APP_URL = "http://localhost:3000";
   process.env.GOOGLE_CLIENT_ID = "test";
   process.env.GOOGLE_CLIENT_SECRET = "test";
   return {
     sendVerification: vi.fn(),
     sendPasswordReset: vi.fn(),
     sendPasswordChanged: vi.fn(),
+    toast: { success: vi.fn(), error: vi.fn() },
     denied: false,
   };
+});
+
+// The browser's side of signing in, talking to the real thing. It takes hold of
+// `fetch` as it loads, so this comes before the imports.
+vi.hoisted(() => {
+  let visitor = 0;
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    const { auth } = await import("@/lib/auth/auth");
+    const headers = new Headers(init.headers);
+    // The rate limit counts by address.
+    headers.set("x-forwarded-for", `10.1.0.${++visitor}`);
+    return auth.handler(new Request(url, { ...init, headers }));
+  });
 });
 
 vi.mock("@/lib/db", async () =>
@@ -27,6 +42,7 @@ vi.mock("@/lib/email/notifications", () => ({
     sendPasswordChanged: mocks.sendPasswordChanged,
   },
 }));
+vi.mock("sonner", () => ({ toast: mocks.toast }));
 vi.mock("@/lib/storage", () => ({ avatarFolder: vi.fn(), deleteFolder: vi.fn() }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 vi.mock("@/lib/arcjet", () => ({
@@ -40,6 +56,7 @@ vi.mock("@/lib/arcjet", () => ({
 
 import * as dbModule from "@/lib/db";
 import { auth } from "@/lib/auth/auth";
+import { signInWithEmail } from "@/lib/auth/client";
 import { cookiesFrom, join, PASSWORD, signIn, signUp } from "@/lib/test/auth";
 import { POST as forgotPassword } from "@/app/api/auth/forgot-password/route";
 import { POST as resetPassword } from "@/app/api/auth/reset-password/route";
@@ -60,8 +77,6 @@ const isSignedIn = async (cookie: string) =>
   Boolean(
     await auth.api.getSession({
       headers: new Headers({ cookie }),
-      // The cookie also holds a five-minute copy. Ask the database instead.
-      query: { disableCookieCache: true },
     })
   );
 
@@ -92,6 +107,35 @@ describe("signing in", () => {
 
     await auth.handler(new Request(url));
     expect((await signIn("wanjiru")).status).toBe(200);
+  });
+
+  it("sends a new link to someone who hasn't used the first", async () => {
+    await signUp("wanjiru");
+    mocks.sendVerification.mockClear();
+    const enter = (password: string) =>
+      signInWithEmail("wanjiru@example.com", password);
+
+    await enter("Wr0ng-passw0rd");
+    expect(mocks.sendVerification).not.toHaveBeenCalled();
+
+    expect(await enter(PASSWORD)).toMatchObject({ success: false });
+    expect(mocks.toast.success.mock.lastCall?.[0]).toContain("new link");
+    const [to, , url] = mocks.sendVerification.mock.lastCall!;
+    expect(to).toBe("wanjiru@example.com");
+    await auth.handler(new Request(url));
+    expect((await signIn("wanjiru")).status).toBe(200);
+  });
+
+  it("says so when the new link can't be sent", async () => {
+    await signUp("wanjiru");
+    mocks.sendVerification.mockRejectedValueOnce(new Error("Resend is down"));
+
+    await signInWithEmail("wanjiru@example.com", PASSWORD);
+
+    expect(mocks.toast.success).not.toHaveBeenCalled();
+    expect(mocks.toast.error).toHaveBeenCalledWith(
+      expect.stringContaining("couldn't send")
+    );
   });
 
   it("refuses a wrong password, and says no more about an unknown address", async () => {

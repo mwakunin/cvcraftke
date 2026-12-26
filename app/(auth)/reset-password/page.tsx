@@ -6,6 +6,8 @@ import { ResetPasswordForm } from "@/components/auth/ResetPasswordForm";
 export const metadata: Metadata = {
   title: "Choose a new password",
   description: "Choose a new CVCraft password.",
+  // The address holds a token.
+  referrer: "no-referrer",
 };
 
 export default async function ResetPasswordPage({

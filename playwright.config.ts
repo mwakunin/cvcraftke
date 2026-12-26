@@ -30,12 +30,12 @@ export default defineConfig({
       ].find((path) => existsSync(path)),
     },
   },
-  // Started in this order, each once the one before it answers.
+  // Started in this order, each once the one before it answers. One that is
+  // already running is never used: it might have been started on real settings.
   webServer: [
     {
       command: "pnpm exec tsx e2e/stand-ins.ts",
       url: `${STAND_INS_URL}/inbox`,
-      reuseExistingServer: !process.env.CI,
     },
     {
       command: `pnpm exec tsx lib/db/seed.ts && pnpm exec next dev --hostname localhost --port ${new URL(APP_URL).port}`,
@@ -44,7 +44,6 @@ export default defineConfig({
       url: `${APP_URL}/api/auth/ok`,
       env: appEnv,
       timeout: 600_000,
-      reuseExistingServer: !process.env.CI,
     },
   ],
 });

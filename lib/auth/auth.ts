@@ -115,10 +115,8 @@ export const auth = betterAuth({
   session: {
     expiresIn: 60 * 60 * 24 * 7, // 7 days
     updateAge: 60 * 60 * 24, // 1 day
-    cookieCache: {
-      enabled: true,
-      maxAge: 5 * 60, // 5 minutes
-    },
+    // No `cookieCache`: it lets a device that has been signed out, by a password
+    // reset for one, carry on until its copy of the session runs out.
   },
   
   emailVerification: {
