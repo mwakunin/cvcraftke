@@ -35,7 +35,15 @@ async function expectGoodPage(page: Page) {
 }
 
 test("public pages", async ({ page }) => {
-  for (const path of ["/", "/terms", "/register", "/login"]) {
+  for (const path of [
+    "/",
+    "/terms",
+    "/register",
+    "/login",
+    "/verify-email",
+    "/reset-password?token=made-up",
+    "/delete-account?token=made-up",
+  ]) {
     await page.goto(path);
     await expectGoodPage(page);
   }
@@ -133,6 +141,7 @@ test("signed-in pages", async ({ page }) => {
     "/dashboard/analytics",
     "/profile",
     "/settings",
+    "/delete-account?token=made-up",
   ]) {
     await page.goto(path);
     await expectGoodPage(page);

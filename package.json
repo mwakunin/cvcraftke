@@ -16,7 +16,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "db:seed": "tsx --env-file=.env.local lib/db/seed.ts",
+    "db:seed": "tsx --env-file-if-exists=.env.local lib/db/seed.ts",
     "templates:preview": "tsx scripts/render-template-previews.ts"
   },
   "dependencies": {

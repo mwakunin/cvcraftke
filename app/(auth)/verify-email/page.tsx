@@ -35,6 +35,7 @@ export default function VerifyEmailPage() {
               <li>• Check your spam/junk folder</li>
               <li>• Make sure you entered the correct email</li>
               <li>• Wait a few minutes and check again</li>
+              <li>• Still nothing? Sign in, and we&apos;ll send a new link</li>
             </ul>
           </div>
 

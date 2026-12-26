@@ -6,6 +6,8 @@ import { ResetPasswordForm } from "@/components/auth/ResetPasswordForm";
 export const metadata: Metadata = {
   title: "Reset Password",
   description: "Reset your CVCraft password",
+  // The address holds a token.
+  referrer: "no-referrer",
 };
 
 interface ResetPasswordPageProps {

@@ -19,6 +19,7 @@ const reply = (payload: object) =>
 const sent = () => send.mock.lastCall?.[0].input;
 
 beforeEach(() => {
+  vi.stubEnv("BEDROCK_MODEL_ID", "");
   reply({
     content: [
       { type: "thinking", thinking: "" },
