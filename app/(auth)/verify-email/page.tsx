@@ -20,8 +20,9 @@ export default function VerifyEmailPage() {
       <div className="border-t pt-4 text-muted-foreground">
         <h2 className="font-bold text-foreground">Nothing there?</h2>
         <p>
-          It can take a few minutes. Look in your spam folder too. If the address
-          had a mistake in it,{" "}
+          It can take a few minutes. Look in your spam folder too. Still
+          nothing? Sign in with your password, and we’ll send a new link. If the
+          address had a mistake in it,{" "}
           <Link href="/register" className="text-primary underline">
             sign up again
           </Link>{" "}
