@@ -1,7 +1,7 @@
 // components/analytics/PortfolioAnalytics.tsx
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Icons } from "@/components/ui/icons";
 import { Badge } from "@/components/ui/badge";
@@ -54,47 +54,55 @@ export function PortfolioAnalytics({ timeRange }: PortfolioAnalyticsProps) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchPortfolios();
+    let ignore = false;
+
+    async function loadPortfolios() {
+      try {
+        const response = await fetch("/api/portfolio");
+        if (response.ok) {
+          const data = await response.json();
+          if (ignore) return;
+          setPortfolios(data);
+          if (data.length > 0) {
+            setSelectedPortfolio(data[0].id);
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching portfolios:", error);
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    }
+
+    loadPortfolios();
+    return () => {
+      ignore = true;
+    };
   }, []);
 
-  const fetchPortfolios = async () => {
-    try {
-      const response = await fetch("/api/portfolio");
-      if (response.ok) {
-        const data = await response.json();
-        setPortfolios(data);
-        if (data.length > 0) {
-          setSelectedPortfolio(data[0].id);
-        }
-      }
-    } catch (error) {
-      console.error("Error fetching portfolios:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchAnalytics = useCallback(async (portfolioId: string) => {
-    try {
-      const response = await fetch(
-        `/api/analytics/portfolio/${portfolioId}?days=${timeRange}`
-      );
-      if (response.ok) {
-        const data = await response.json();
-        setAnalyticsData(data);
-      }
-    } catch (error) {
-      console.error("Error fetching analytics:", error);
-    }
-    // Depends on timeRange, so the effect below re-runs when the range changes.
-  }, [timeRange]);
-
   useEffect(() => {
-    if (selectedPortfolio) {
-      fetchAnalytics(selectedPortfolio);
-    }
-  }, [selectedPortfolio, fetchAnalytics]);
+    if (!selectedPortfolio) return;
+    let ignore = false;
 
+    async function loadAnalytics() {
+      try {
+        const response = await fetch(
+          `/api/analytics/portfolio/${selectedPortfolio}?days=${timeRange}`
+        );
+        if (response.ok) {
+          const data = await response.json();
+          if (!ignore) setAnalyticsData(data);
+        }
+      } catch (error) {
+        console.error("Error fetching analytics:", error);
+      }
+    }
+
+    loadAnalytics();
+    return () => {
+      ignore = true;
+    };
+  }, [selectedPortfolio, timeRange]);
 
   if (loading) {
     return (
