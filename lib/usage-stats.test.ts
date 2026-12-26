@@ -121,6 +121,25 @@ describe("getAiUsage", () => {
       { kind: "ats_scan", count: 1 },
     ]);
   });
+
+  it("keeps every day it counted when midnight passes meanwhile", async () => {
+    vi.setSystemTime("2026-12-25T20:59:59Z");
+    await db.insert(aiUsage).values({
+      userId: "owner",
+      type: "summary",
+      tokensUsed: 1,
+      model: "m",
+      createdAt: new Date("2026-12-19T09:00:00Z"),
+    });
+
+    const usage = getAiUsage("owner", WEEK);
+    vi.setSystemTime("2026-12-25T21:00:01Z");
+
+    expect((await usage).buckets[0]).toMatchObject({
+      key: "2026-12-19",
+      count: 1,
+    });
+  });
 });
 
 describe("getPortfolioStats", () => {

@@ -34,7 +34,8 @@ export default async function EditPortfolioPage({
       .where(eq(cvs.userId, session.user.id))
       .orderBy(desc(cvs.updatedAt)),
   ]);
-  if (!portfolio) notFound();
+  // Deleting a CV deletes its website, and can land between these two queries.
+  if (!portfolio || userCVs.length === 0) notFound();
 
   return (
     <PortfolioBuilder

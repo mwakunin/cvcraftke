@@ -42,12 +42,15 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
     }
     if (updates.cvId) await assertOwnsCv(session.user.id, updates.cvId);
 
-    await saveWithUniqueName(() =>
+    const saved = await saveWithUniqueName(() =>
       db
         .update(portfolios)
         .set({ ...updates, updatedAt: new Date() })
         .where(mine)
+        .returning({ id: portfolios.id })
     );
+    // Deleted in another tab since the check above.
+    if (saved.length === 0) throw Errors.NotFound("Portfolio");
 
     return successResponse({ id });
   } catch (error) {

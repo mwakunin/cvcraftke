@@ -203,6 +203,31 @@ describe("editing", () => {
     });
   });
 
+  it("leaves alone what it wasn't sent", async () => {
+    const id = await addPortfolio({ showResume: false, seoTitle: "Accountant" });
+    expect(
+      (await update(req({ theme: "minimal" }, "PATCH"), ctx(id))).status
+    ).toBe(200);
+    expect(await getPortfolio(id)).toMatchObject({
+      theme: "minimal",
+      showResume: false,
+      seoTitle: "Accountant",
+    });
+  });
+
+  it("doesn't claim to have saved one deleted a moment ago", async () => {
+    const id = await addPortfolio();
+    // The delete gets in after the route has found it, just before it saves.
+    const realUpdate = db.update.bind(db);
+    vi.spyOn(db, "update").mockImplementationOnce((table) => {
+      void db.delete(portfolios).where(eq(portfolios.id, id)).execute();
+      return realUpdate(table);
+    });
+    expect(
+      (await update(req({ theme: "minimal" }, "PATCH"), ctx(id))).status
+    ).toBe(404);
+  });
+
   it("lets anyone unpublish, but needs a plan to publish", async () => {
     const id = await addPortfolio();
     await lapse();
@@ -288,6 +313,15 @@ describe("contact form", () => {
     mocks.denied.mockReturnValue(true);
     expect((await contact(req(message), ctx(live))).status).toBe(429);
     expect(mocks.sendContact).not.toHaveBeenCalled();
+  });
+
+  it("says a message was sent when only the counting failed", async () => {
+    const id = await addPortfolio();
+    vi.spyOn(db, "insert").mockImplementationOnce(() => {
+      throw new Error("The database is down");
+    });
+    expect((await contact(req(message), ctx(id))).status).toBe(200);
+    expect(mocks.sendContact).toHaveBeenCalledOnce();
   });
 
   it("doesn't count a message that failed to send", async () => {

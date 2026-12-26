@@ -2,11 +2,12 @@
 import { NextRequest } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { cvs, portfolios, portfolioAnalytics } from "@/lib/db/schema";
+import { cvs, portfolios } from "@/lib/db/schema";
 import { Errors, handleApiError } from "@/lib/api-error";
 import { publicAj, resumeRateLimiter } from "@/lib/arcjet";
 import { generateCVPDF } from "@/lib/pdf/generator";
 import { pdfResponse } from "@/lib/pdf/response";
+import { countEvent } from "@/lib/portfolio-access";
 import { shouldWatermark } from "@/lib/subscription";
 
 /** The CV behind a published portfolio, if its owner offers it for download. */
@@ -41,9 +42,7 @@ export async function GET(
       watermark: watermarked ? "CVCraft Free" : undefined,
     });
 
-    await db
-      .insert(portfolioAnalytics)
-      .values({ portfolioId: id, event: "resume_download" });
+    await countEvent(id, "resume_download");
 
     // Named after the person: the CV's title can be a private note such as
     // "Safaricom application".

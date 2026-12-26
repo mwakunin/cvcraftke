@@ -2,7 +2,7 @@
 import { NextRequest } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { portfolios, portfolioAnalytics, users } from "@/lib/db/schema";
+import { portfolios, users } from "@/lib/db/schema";
 import {
   Errors,
   handleApiError,
@@ -11,6 +11,7 @@ import {
 } from "@/lib/api-error";
 import { contactFormRateLimiter, publicAj } from "@/lib/arcjet";
 import { EmailNotifications } from "@/lib/email/notifications";
+import { countEvent } from "@/lib/portfolio-access";
 import { portfolioUrl } from "@/lib/portfolio-url";
 import { contactMessageSchema } from "@/lib/validations/portfolio";
 
@@ -61,9 +62,7 @@ export async function POST(
     });
 
     // Only that it happened. The message itself is in the owner's inbox.
-    await db
-      .insert(portfolioAnalytics)
-      .values({ portfolioId: id, event: "contact_form" });
+    await countEvent(id, "contact_form");
 
     return successResponse({ sent: true });
   } catch (error) {
