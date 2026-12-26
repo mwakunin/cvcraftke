@@ -164,7 +164,11 @@ test("a website, and changing it in two tabs", async ({ page, context }) => {
   await signIn(page, email, PASSWORD);
   await givePremium(page, email);
   const cv = await page.request.post("/api/cv", {
-    data: { ...SAMPLE_CV, templateId: "classic-professional" },
+    data: {
+      ...SAMPLE_CV,
+      templateId: "classic-professional",
+      accentColor: "#3b82f6",
+    },
   });
   expect(cv.status()).toBe(201);
 
