@@ -16,8 +16,8 @@ const font = (weight: number) =>
   readFile(
     path.join(
       process.cwd(),
-      "lib/pdf/fonts",
-      `inter-latin-${weight}-normal.woff`
+      "app/_fonts",
+      `familjen-grotesk-latin-${weight}-normal.woff`
     )
   );
 
@@ -33,8 +33,8 @@ const cvPicture = async (templateId: string) => {
 };
 
 export default async function SharingImage() {
-  const [regular, bold, front, back] = await Promise.all([
-    font(400),
+  const [medium, bold, front, back] = await Promise.all([
+    font(500),
     font(700),
     cvPicture("executive-bold"),
     cvPicture("creative-modern"),
@@ -44,8 +44,7 @@ export default async function SharingImage() {
     position: "absolute",
     width: 380,
     height: 538,
-    border: "1px solid #cbd5e1",
-    borderRadius: 8,
+    border: "1px solid #131b3f33",
   } as const;
 
   return new ImageResponse(
@@ -55,9 +54,10 @@ export default async function SharingImage() {
           display: "flex",
           width: "100%",
           height: "100%",
-          background: "#eff6ff",
-          color: "#0f172a",
-          fontFamily: "Inter",
+          background: "#ffd43b",
+          color: "#131b3f",
+          fontFamily: "Familjen Grotesk",
+          fontWeight: 500,
         }}
       >
         <div
@@ -69,21 +69,41 @@ export default async function SharingImage() {
             paddingLeft: 72,
           }}
         >
-          <div style={{ fontSize: 34, fontWeight: 700, color: "#1356ed" }}>
-            CVCraft Kenya
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              fontSize: 38,
+              fontWeight: 700,
+              letterSpacing: "-0.02em",
+            }}
+          >
+            {/* The same drawing as app/icon.svg. */}
+            <svg width="38" height="48" viewBox="0 0 22 28">
+              <path
+                d="M1 1h13l7 7v19H1z"
+                fill="#fff"
+                stroke="#131b3f"
+                strokeWidth="2"
+                strokeLinejoin="round"
+              />
+              <path d="M5 12h12" stroke="#1f3ed8" strokeWidth="3" />
+              <path d="M5 17.5h12M5 22h8" stroke="#131b3f" strokeWidth="1.6" />
+            </svg>
+            <div style={{ marginLeft: 16 }}>CVCraft Kenya</div>
           </div>
           <div
             style={{
               marginTop: 28,
-              fontSize: 72,
+              fontSize: 80,
               fontWeight: 700,
-              lineHeight: 1.1,
+              lineHeight: 1.02,
               letterSpacing: "-0.03em",
             }}
           >
             Make a CV on your phone
           </div>
-          <div style={{ marginTop: 32, fontSize: 32, lineHeight: 1.4 }}>
+          <div style={{ marginTop: 32, fontSize: 34, lineHeight: 1.35 }}>
             {`Free to start. KES ${formatKes(PRODUCTS.single_cv.amountKes)} by M-Pesa for one without a watermark.`}
           </div>
         </div>
@@ -105,8 +125,8 @@ export default async function SharingImage() {
     {
       ...size,
       fonts: [
-        { name: "Inter", data: regular, weight: 400 },
-        { name: "Inter", data: bold, weight: 700 },
+        { name: "Familjen Grotesk", data: medium, weight: 500 },
+        { name: "Familjen Grotesk", data: bold, weight: 700 },
       ],
     }
   );

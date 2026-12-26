@@ -2,6 +2,7 @@
 import { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
+import { AuthFrame } from "@/components/auth/AuthFrame";
 import { ConfirmAccountDeletion } from "@/components/account/ConfirmAccountDeletion";
 import { Button } from "@/components/ui/button";
 import { auth } from "@/lib/auth/auth";
@@ -23,14 +24,11 @@ export default async function DeleteAccountPage({
   const session = await auth.api.getSession({ headers: await headers() });
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-6 px-4 text-center">
-      <h1 className="text-2xl font-semibold tracking-tight">
-        Delete your account
-      </h1>
+    <AuthFrame title="Delete your account">
       {typeof token !== "string" ? (
         <>
           <p>This link is incomplete. Ask for a new one in Settings.</p>
-          <Button asChild>
+          <Button size="lg" asChild>
             <Link href="/settings">Go to Settings</Link>
           </Button>
         </>
@@ -40,7 +38,7 @@ export default async function DeleteAccountPage({
             Sign in to the account you want to delete, then open the link in the
             email again. It has to be the same browser.
           </p>
-          <Button asChild>
+          <Button size="lg" asChild>
             <Link href="/login">Sign in</Link>
           </Button>
         </>
@@ -48,12 +46,12 @@ export default async function DeleteAccountPage({
         <>
           <p>
             This deletes {session.user.email} with its CVs, cover letters, and
-            portfolio sites, and any Premium time or CV unlocks left on it. It
-            can&apos;t be undone.
+            website, and any paid time or CV unlocks left on it. It can&apos;t be
+            undone.
           </p>
           <ConfirmAccountDeletion token={token} />
         </>
       )}
-    </main>
+    </AuthFrame>
   );
 }

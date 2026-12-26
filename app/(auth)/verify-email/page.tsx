@@ -1,51 +1,32 @@
-// app/(auth)/verify-email/page.tsx
-import { Metadata } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Mail } from "lucide-react";
+import { AuthFrame } from "@/components/auth/AuthFrame";
+import { SignUpAgain } from "@/components/start/SignUpAgain";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
-  title: "Verify Email",
-  description: "Verify your email address",
+  title: "Check your email",
+  description: "Open the link we sent to finish making your account.",
 };
 
 export default function VerifyEmailPage() {
   return (
-    <div className="container flex h-screen flex-col items-center justify-center">
-      <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[400px]">
-        <div className="flex flex-col space-y-4 text-center">
-          <div className="mx-auto w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center">
-            <Mail className="h-8 w-8 text-primary" />
-          </div>
-
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Check your email
-          </h1>
-
-          <p className="text-sm text-muted-foreground">
-            We&apos;ve sent a verification link to your email address. Please click
-            the link to verify your account.
-          </p>
-
-          <div className="bg-muted p-4 rounded-lg">
-            <p className="text-sm text-muted-foreground">
-              Didn&apos;t receive the email?
-            </p>
-            <ul className="text-xs text-muted-foreground mt-2 space-y-1">
-              <li>• Check your spam/junk folder</li>
-              <li>• Make sure you entered the correct email</li>
-              <li>• Wait a few minutes and check again</li>
-              <li>• Still nothing? Sign in, and we&apos;ll send a new link</li>
-            </ul>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <Button variant="outline" asChild>
-              <Link href="/login">Back to sign in</Link>
-            </Button>
-          </div>
-        </div>
+    <AuthFrame
+      title="Check your email"
+      intro="We’ve sent you a link. Open it, then sign in, and your CV is ready to carry on with."
+    >
+      <Button size="lg" asChild>
+        <Link href="/login">Sign in</Link>
+      </Button>
+      <div className="border-t pt-4 text-muted-foreground">
+        <h2 className="font-bold text-foreground">Nothing there?</h2>
+        <p>
+          It can take a few minutes. Look in your spam folder too. Still
+          nothing? Sign in with your password, and we’ll send a new link. If the
+          address had a mistake in it,{" "}
+          <SignUpAgain /> with the right one.
+        </p>
       </div>
-    </div>
+    </AuthFrame>
   );
 }

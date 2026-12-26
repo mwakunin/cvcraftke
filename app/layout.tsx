@@ -1,12 +1,21 @@
 // app/layout.tsx
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Familjen_Grotesk } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { PostHogProvider } from "@/lib/analytics/posthog";
+import { PRODUCTS, formatKes } from "@/lib/plans";
 import { Providers } from "./providers";
 
-const inter = Inter({ subsets: ["latin"] });
+// `subsets` only says what to load ahead. The files for letters like ĩ and ũ are
+// fetched when a page has one.
+const familjen = Familjen_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-familjen",
+});
+
+const TITLE = "CVCraft Kenya: make your CV on your phone";
+const DESCRIPTION = `Write your CV straight onto the page. CVCraft lays it out and helps with the wording. Free to make and download, and KES ${formatKes(PRODUCTS.single_cv.amountKes)} by M-Pesa takes the watermark off.`;
 
 export const metadata: Metadata = {
   // The sharing picture needs a full address, or WhatsApp can't fetch it.
@@ -14,11 +23,10 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
   ),
   title: {
-    default: "CVCraft Kenya - AI-Powered CV & Portfolio Builder",
+    default: TITLE,
     template: "%s | CVCraft Kenya",
   },
-  description:
-    "Create professional, ATS-friendly CVs, cover letters, and portfolio websites with AI. Built for job seekers in Kenya, with payment by M-Pesa.",
+  description: DESCRIPTION,
   keywords: [
     "CV builder",
     "resume maker",
@@ -34,16 +42,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_KE",
     url: "https://cvcraft.co.ke",
-    title: "CVCraft Kenya - AI-Powered CV & Portfolio Builder",
-    description:
-      "Create professional, ATS-friendly CVs, cover letters, and portfolio websites with AI.",
+    title: TITLE,
+    description: DESCRIPTION,
     siteName: "CVCraft Kenya",
   },
   twitter: {
     card: "summary_large_image",
-    title: "CVCraft Kenya - AI-Powered CV & Portfolio Builder",
-    description:
-      "Create professional, ATS-friendly CVs, cover letters, and portfolio websites with AI.",
+    title: TITLE,
+    description: DESCRIPTION,
   },
   robots: {
     index: true,
@@ -57,8 +63,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={inter.className}>
+    <html lang="en" className={familjen.variable}>
+      <body>
         <PostHogProvider>
           <Providers>
             {children}

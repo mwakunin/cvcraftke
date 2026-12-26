@@ -198,7 +198,7 @@ describe("a forgotten password", () => {
 
     const weak = await resetPassword(request({ token, password: "password" }));
     expect(weak.status).toBe(400);
-    expect((await weak.json()).message).toMatch(/uppercase/);
+    expect((await weak.json()).message).toMatch(/capital letter/);
 
     expect(
       (await resetPassword(request({ token, password: NEW_PASSWORD }))).status

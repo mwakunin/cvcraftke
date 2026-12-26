@@ -3,6 +3,7 @@
 
 import { createAuthClient } from "better-auth/react";
 import { toast } from "sonner";
+import { forgetStartDetails } from "@/lib/start-details";
 
 export const authClient = createAuthClient({
   baseURL: process.env.NEXT_PUBLIC_APP_URL!,
@@ -68,7 +69,6 @@ export async function signInWithEmail(email: string, password: string) {
       return { success: false, error };
     }
 
-    toast.success("Welcome back!");
     return { success: true, data };
   } catch (thrown) {
     toast.error("An unexpected error occurred");
@@ -91,7 +91,6 @@ export async function signUpWithEmail(name: string, email: string, password: str
       return { success: false, error };
     }
 
-    toast.success("Account created! Please check your email to verify.");
     return { success: true, data };
   } catch (thrown) {
     toast.error("An unexpected error occurred");
@@ -99,16 +98,19 @@ export async function signUpWithEmail(name: string, email: string, password: str
   }
 }
 
-// Sign in with Google
-export async function signInWithGoogle() {
+/** Sends the browser to Google. Returns false if it is still here. */
+export async function signInWithGoogle(): Promise<boolean> {
   try {
-    await signIn.social({
+    const { error } = await signIn.social({
       provider: "google",
       callbackURL: "/dashboard",
     });
+    if (!error) return true;
   } catch {
-    toast.error("Failed to sign in with Google");
+    // Said below.
   }
+  toast.error("Couldn't reach Google. Try again, or use your email.");
+  return false;
 }
 
 // Sign out
@@ -117,7 +119,7 @@ export async function handleSignOut() {
     await signOut({
       fetchOptions: {
         onSuccess: () => {
-          toast.success("Signed out successfully");
+          forgetStartDetails();
           window.location.href = "/";
         },
       },

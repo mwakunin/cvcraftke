@@ -36,7 +36,10 @@ export async function request<T = unknown>(
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
     throw new RequestError(
-      payload?.error || "Something went wrong. Try again in a few minutes.",
+      // Better Auth, and our two routes beside it, call it `message`.
+      payload?.error ||
+        payload?.message ||
+        "Something went wrong. Try again in a few minutes.",
       response.status
     );
   }

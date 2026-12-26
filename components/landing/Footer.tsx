@@ -1,129 +1,35 @@
 // components/landing/Footer.tsx
 import Link from "next/link";
-import { Icons } from "@/components/ui/icons";
-import { SECTIONS } from "./sections";
+import { Button } from "@/components/ui/button";
+import { PRICES, QUESTIONS } from "./sections";
 
-const SOCIAL = [
-  { name: "X", href: "https://twitter.com/cvcraftke", icon: Icons.twitter },
-  {
-    name: "Facebook",
-    href: "https://facebook.com/cvcraftke",
-    icon: Icons.facebook,
-  },
-  {
-    name: "Instagram",
-    href: "https://instagram.com/cvcraftke",
-    icon: Icons.instagram,
-  },
-  {
-    name: "LinkedIn",
-    href: "https://linkedin.com/company/cvcraftke",
-    icon: Icons.linkedin,
-  },
+const LINKS = [
+  PRICES,
+  QUESTIONS,
+  { name: "Privacy", href: "/privacy" },
+  { name: "Terms", href: "/terms" },
+  { name: "Refunds", href: "/refund" },
 ];
 
 export function Footer() {
   return (
-    <footer className="border-t bg-muted/50">
-      <div className="container py-12 md:py-16">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-          {/* Brand */}
-          <div className="col-span-2 md:col-span-1">
-            <Link href="/" className="flex items-center space-x-2 mb-4">
-              <Icons.logo className="h-6 w-6" />
-              <span className="font-bold text-lg">CVCraft</span>
-            </Link>
-            <p className="text-sm text-muted-foreground mb-4">
-              AI-powered CV builder for Kenyan job seekers. Create professional CVs in minutes.
-            </p>
-            <div className="flex gap-4">
-              {SOCIAL.map(({ name, href, icon: Icon }) => (
-                <a
-                  key={href}
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`CVCraft on ${name}`}
-                  className="text-muted-foreground hover:text-primary"
-                >
-                  <Icon className="h-5 w-5" />
-                </a>
-              ))}
-            </div>
-          </div>
-
-          {/* Product */}
-          <div>
-            <h3 className="font-semibold mb-4">Product</h3>
-            <ul className="space-y-3 text-sm">
-              {SECTIONS.map(({ name, href }) => (
-                <li key={href}>
-                  <Link
-                    href={href}
-                    className="text-muted-foreground hover:text-primary"
-                  >
-                    {name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Company */}
-          <div>
-            <h3 className="font-semibold mb-4">Company</h3>
-            <ul className="space-y-3 text-sm">
-              <li>
-                <a
-                  href="mailto:support@cvcraft.co.ke"
-                  className="text-muted-foreground hover:text-primary"
-                >
-                  Contact Support
-                </a>
-              </li>
-              <li>
-                <Link href="/register" className="text-muted-foreground hover:text-primary">
-                  Get Started
-                </Link>
-              </li>
-              <li>
-                <Link href="/login" className="text-muted-foreground hover:text-primary">
-                  Sign In
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Legal */}
-          <div>
-            <h3 className="font-semibold mb-4">Legal</h3>
-            <ul className="space-y-3 text-sm">
-              <li>
-                <Link href="/privacy" className="text-muted-foreground hover:text-primary">
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link href="/terms" className="text-muted-foreground hover:text-primary">
-                  Terms of Service
-                </Link>
-              </li>
-              <li>
-                <Link href="/refund" className="text-muted-foreground hover:text-primary">
-                  Refund Policy
-                </Link>
-              </li>
-            </ul>
-          </div>
+    <footer className="bg-highlight">
+      <div className="page-width flex flex-col gap-11 pt-[clamp(44px,6vw,76px)] pb-7">
+        <div className="flex flex-wrap items-center justify-between gap-x-12 gap-y-6">
+          <h2 className="text-[clamp(38px,5.6vw,72px)] leading-[0.95] font-bold tracking-[-0.03em] text-balance">
+            Start with your name.
+          </h2>
+          <Button size="lg" className="w-full laptop:w-[260px]" asChild>
+            <Link href="/register">Start my CV</Link>
+          </Button>
         </div>
-
-        <div className="border-t mt-12 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
-          <p className="text-sm text-muted-foreground">
-            © {new Date().getFullYear()} CVCraft Kenya. All rights reserved.
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Made with <span className="text-red-500">❤</span> in Nairobi, Kenya
-          </p>
+        <div className="flex flex-wrap items-center gap-x-[26px]">
+          <span className="mr-auto font-bold">CVCraft Kenya</span>
+          {LINKS.map(({ name, href }) => (
+            <Link key={href} href={href} className="quiet-link">
+              {name}
+            </Link>
+          ))}
         </div>
       </div>
     </footer>

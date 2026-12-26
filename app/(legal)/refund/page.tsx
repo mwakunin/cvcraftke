@@ -11,12 +11,12 @@ export const metadata: Metadata = {
 export default function RefundPolicyPage() {
   return (
     <>
-      <h1 className="text-3xl font-bold">Refund Policy</h1>
+      <h1 className="heading-page">Refund Policy</h1>
       <p className="text-sm text-muted-foreground">
         Last updated: 16 August 2026
       </p>
 
-      <h2 className="text-xl font-semibold pt-4">Subscriptions</h2>
+      <h2 className="heading-block pt-5">Subscriptions</h2>
       <p>
         Premium (KES {formatKes(PRODUCTS.premium.amountKes)} per month) and
         Annual (KES {formatKes(PRODUCTS.annual.amountKes)} per year) are covered
@@ -30,7 +30,7 @@ export default function RefundPolicyPage() {
         charged again without starting a new payment yourself.
       </p>
 
-      <h2 className="text-xl font-semibold pt-4">
+      <h2 className="heading-block pt-5">
         Single CV unlocks (KES {formatKes(PRODUCTS.single_cv.amountKes)})
       </h2>
       <p>
@@ -44,7 +44,7 @@ export default function RefundPolicyPage() {
         creates a new, locked CV; this is intended, not a fault.
       </p>
 
-      <h2 className="text-xl font-semibold pt-4">How refunds are paid</h2>
+      <h2 className="heading-block pt-5">How refunds are paid</h2>
       <p>
         Refunds are returned to the M-Pesa number that made the payment. We
         process them manually, normally within 3–5 business days of approving
@@ -52,7 +52,7 @@ export default function RefundPolicyPage() {
         are collected by Safaricom rather than by us.
       </p>
 
-      <h2 className="text-xl font-semibold pt-4">
+      <h2 className="heading-block pt-5">
         Payments that failed or did not deliver
       </h2>
       <p>
@@ -67,7 +67,7 @@ export default function RefundPolicyPage() {
         resolve on their own within a few minutes.
       </p>
 
-      <h2 className="text-xl font-semibold pt-4">Requesting a refund</h2>
+      <h2 className="heading-block pt-5">Requesting a refund</h2>
       <p>
         Email <strong>support@cvcraft.co.ke</strong> from the address on your
         account, including your M-Pesa confirmation code and what you paid for.

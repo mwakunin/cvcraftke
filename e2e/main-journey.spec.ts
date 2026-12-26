@@ -3,16 +3,36 @@ import { expect } from "@playwright/test";
 import { read, squash } from "@/lib/test/pdf";
 import {
   emailedLink,
+  finishSignUp,
+  NAME,
   newAddress,
   PASSWORD,
+  sendSignUp,
   signIn,
   signUp,
   test,
 } from "./test";
 
-test("sign up, build a CV, and download it", async ({ page }) => {
+test("start a CV, sign up, finish it, and download it", async ({ page }) => {
   const email = newAddress();
-  await signUp(page, email);
+  const job = "Finance Manager";
+  const nameLine = page.getByLabel("Your name");
+  const jobLine = page.getByLabel("Your job, or the one you want");
+
+  await page.goto("/");
+  await nameLine.fill(NAME);
+  await jobLine.fill(job);
+  await page.getByRole("link", { name: "Start my CV" }).first().click();
+  await page.waitForURL("**/register");
+  await expect(nameLine).toHaveValue(NAME);
+  await expect(jobLine).toHaveValue(job);
+
+  // An address with a mistake in it doesn't cost them what they have typed.
+  await sendSignUp(page, `mistyped.${email}`);
+  await page.getByRole("link", { name: "sign up again" }).click();
+  await expect(nameLine).toHaveValue(NAME);
+  await expect(jobLine).toHaveValue(job);
+  await finishSignUp(page, email);
   await signIn(page, email, PASSWORD);
 
   await page.goto("/dashboard/cvs");
@@ -26,7 +46,7 @@ test("sign up, build a CV, and download it", async ({ page }) => {
   await next();
 
   await step("Personal Info");
-  await page.getByLabel("Full Name").fill("Wanjiru Kamau");
+  await page.getByLabel("Full Name").fill(NAME);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Phone").fill("+254712345678");
   await page.getByLabel("Location").fill("Nairobi, Kenya");
@@ -84,7 +104,7 @@ test("sign up, build a CV, and download it", async ({ page }) => {
 
   const { text } = await read(await readFile(await download.path()));
   for (const piece of [
-    "Wanjiru Kamau",
+    NAME,
     email,
     "+254712345678",
     "Accountant with six years in retail.",
@@ -110,13 +130,12 @@ test("replace a forgotten password", async ({ page }) => {
   await page.getByRole("link", { name: "Forgot password?" }).click();
   await page.waitForURL("**/forgot-password");
   await page.getByLabel("Email").fill(email);
-  await page.getByRole("button", { name: "Send Reset Link" }).click();
+  await page.getByRole("button", { name: "Email me a link" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
 
   await page.goto(await emailedLink(page, email, /reset/i));
-  await page.getByLabel("New Password", { exact: true }).fill("N3w-passw0rd");
-  await page.getByLabel("Confirm New Password").fill("N3w-passw0rd");
-  await page.getByRole("button", { name: "Reset Password" }).click();
+  await page.getByLabel("New password", { exact: true }).fill("N3w-passw0rd");
+  await page.getByRole("button", { name: "Save new password" }).click();
   await page.waitForURL("**/login");
 
   await signIn(page, email, "N3w-passw0rd");

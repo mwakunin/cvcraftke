@@ -3,39 +3,38 @@ import { z } from "zod";
 
 const strongPassword = z
   .string()
-  .min(8, "Password must be at least 8 characters")
-  .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
-  .regex(/[a-z]/, "Password must contain at least one lowercase letter")
-  .regex(/[0-9]/, "Password must contain at least one number")
-  .regex(/[^A-Za-z0-9]/, "Password must contain at least one special character");
+  .min(8, "Use at least 8 characters")
+  .regex(/[A-Z]/, "Add a capital letter")
+  .regex(/[a-z]/, "Add a small letter")
+  .regex(/[0-9]/, "Add a number")
+  .regex(/[^A-Za-z0-9]/, "Add a symbol, such as ! or #");
+
+const email = z
+  .string()
+  .trim()
+  .email("Enter a full email address, like name@example.com");
 
 export const loginSchema = z.object({
-  email: z.string().email("Invalid email address"),
-  password: z.string().min(1, "Password is required"),
+  email,
+  password: z.string().min(1, "Enter your password"),
 });
 
+// No second password box here or in the reset form: both have a button that
+// shows what was typed.
 export const registerSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters"),
-  email: z.string().email("Invalid email address"),
+  name: z.string().trim().min(2, "Enter your name").max(100),
+  /** For their first CV. See lib/start-details.ts. */
+  job: z.string().trim().max(100),
+  email,
   password: strongPassword,
-  confirmPassword: z.string(),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords don't match",
-  path: ["confirmPassword"],
 });
 
 export const forgotPasswordSchema = z.object({
-  email: z.string().email("Invalid email address"),
+  email,
 });
 
 /** What the reset form asks for. The token comes from the link, not the user. */
-export const resetPasswordFormSchema = z.object({
-  password: strongPassword,
-  confirmPassword: z.string(),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords don't match",
-  path: ["confirmPassword"],
-});
+export const resetPasswordFormSchema = z.object({ password: strongPassword });
 
 /** What the reset form sends. */
 export const resetPasswordSchema = z.object({

@@ -223,6 +223,12 @@ export const TEMPLATES: readonly CvTemplate[] = [
   },
 ];
 
+/** How many there are, as a sentence says it. Marketing copy uses this. */
+export const TEMPLATE_COUNT =
+  ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"][
+    TEMPLATES.length
+  ] ?? String(TEMPLATES.length);
+
 /** An id we no longer know (a retired template) falls back to the free one. */
 export function getTemplate(id: string | undefined): CvTemplate {
   return TEMPLATES.find((template) => template.id === id) ?? TEMPLATES[0];

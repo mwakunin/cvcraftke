@@ -57,7 +57,7 @@ export function EmailLayout({
 
 export function EmailButton({
   href,
-  colour = "#2563eb",
+  colour = "#1f3ed8",
   children,
 }: {
   href: string;

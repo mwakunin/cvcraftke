@@ -5,6 +5,9 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export const capitalise = (word: string) =>
+  word.charAt(0).toUpperCase() + word.slice(1);
+
 export function formatDate(date: Date | string): string {
   return new Date(date).toLocaleDateString("en-KE", {
     year: "numeric",
