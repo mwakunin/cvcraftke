@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { accentAsText, safeAccent, textOn } from "@/lib/colour";
+import { accentAsFill, accentAsText, safeAccent, textOn } from "@/lib/colour";
 import type { CvEntry, CvSection } from "@/lib/cv-document";
 import { CV_FONTS } from "@/lib/cv-fonts";
 import {
@@ -45,7 +45,7 @@ export function PortfolioSite({
   settings,
   portfolioId,
 }: PortfolioSiteProps) {
-  const accent = safeAccent(settings.primaryColor);
+  const accent = accentAsFill(safeAccent(settings.primaryColor));
   const onAccent = textOn(accent);
   const accentInk = accentAsText(accent);
   const Theme = THEMES[portfolioTheme(settings.theme)];

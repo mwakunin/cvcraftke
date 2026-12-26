@@ -3,6 +3,7 @@
 
 import { createAuthClient } from "better-auth/react";
 import { toast } from "sonner";
+import { HOME } from "@/lib/auth/return-to";
 import { forgetStartDetails } from "@/lib/start-details";
 
 export const authClient = createAuthClient({
@@ -37,7 +38,7 @@ export function useAuth() {
 async function sendNewVerificationLink(email: string) {
   const { error } = await authClient.sendVerificationEmail({
     email,
-    callbackURL: "/dashboard",
+    callbackURL: HOME,
   });
   if (error) {
     toast.error(
@@ -52,12 +53,16 @@ async function sendNewVerificationLink(email: string) {
 }
 
 // Sign in with email/password
-export async function signInWithEmail(email: string, password: string) {
+export async function signInWithEmail(
+  email: string,
+  password: string,
+  next = HOME
+) {
   try {
     const { data, error } = await signIn.email({
       email,
       password,
-      callbackURL: "/dashboard",
+      callbackURL: next,
     });
 
     if (error?.code === "EMAIL_NOT_VERIFIED") {
@@ -83,7 +88,7 @@ export async function signUpWithEmail(name: string, email: string, password: str
       name,
       email,
       password,
-      callbackURL: "/dashboard",
+      callbackURL: HOME,
     });
 
     if (error) {
@@ -99,11 +104,11 @@ export async function signUpWithEmail(name: string, email: string, password: str
 }
 
 /** Sends the browser to Google. Returns false if it is still here. */
-export async function signInWithGoogle(): Promise<boolean> {
+export async function signInWithGoogle(next = HOME): Promise<boolean> {
   try {
     const { error } = await signIn.social({
       provider: "google",
-      callbackURL: "/dashboard",
+      callbackURL: next,
     });
     if (!error) return true;
   } catch {

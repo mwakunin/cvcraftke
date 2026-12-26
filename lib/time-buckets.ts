@@ -1,3 +1,5 @@
+import { DAY_MS, fromKenyan, toKenyan } from "@/lib/kenyan-time";
+
 /**
  * Counts per day, week, or month, on Kenyan time.
  *
@@ -25,11 +27,6 @@ export function parseTimeRange(days: string | string[] | undefined): TimeRange {
   );
 }
 
-// Kenya is UTC+3 all year. Shifting by that and then reading UTC fields gives
-// the Kenyan calendar whatever time zone the server runs in.
-const KENYA_OFFSET_MS = 3 * 60 * 60 * 1000;
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 function startOf(unit: BucketUnit, kenyan: Date): Date {
   const start = new Date(
     Date.UTC(
@@ -52,15 +49,14 @@ function next(unit: BucketUnit, start: Date): Date {
   return following;
 }
 
-const kenyanNow = (now: Date) => new Date(now.getTime() + KENYA_OFFSET_MS);
 const keyOf = (start: Date) => start.toISOString().slice(0, 10);
 
 const firstBucket = ({ days, unit }: TimeRange, now: Date) =>
-  startOf(unit, new Date(kenyanNow(now).getTime() - (days - 1) * DAY_MS));
+  startOf(unit, new Date(toKenyan(now).getTime() - (days - 1) * DAY_MS));
 
 /** When the range's first period began, for `createdAt >= …`. */
 export function rangeStart(range: TimeRange, now = new Date()): Date {
-  return new Date(firstBucket(range, now).getTime() - KENYA_OFFSET_MS);
+  return fromKenyan(firstBucket(range, now));
 }
 
 export interface Bucket {
@@ -76,7 +72,7 @@ export function fillBuckets(
   now = new Date()
 ): Bucket[] {
   const counts = new Map(rows.map((row) => [row.key, row.count]));
-  const end = kenyanNow(now);
+  const end = toKenyan(now);
   const buckets: Bucket[] = [];
 
   for (

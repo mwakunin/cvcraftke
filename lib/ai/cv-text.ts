@@ -9,10 +9,10 @@ import { getTemplate } from "@/lib/templates";
  * database row.
  */
 export function cvToPlainText(cv: CvSource): string {
-  const { name, contacts, links, sections } = buildCvDocument(cv);
+  const { name, headline, contacts, links, sections } = buildCvDocument(cv);
   const { main, side } = getTemplate(cv.templateId ?? undefined).design;
 
-  const lines = [name, contacts.join(" | "), links.join(" | ")];
+  const lines = [name, headline, contacts.join(" | "), links.join(" | ")];
 
   for (const id of [...main, ...side]) {
     const section = sections[id];

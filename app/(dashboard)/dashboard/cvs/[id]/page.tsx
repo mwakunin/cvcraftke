@@ -7,7 +7,12 @@ import { and, eq } from "drizzle-orm";
 import { auth } from "@/lib/auth/auth";
 import { db } from "@/lib/db";
 import { cvs } from "@/lib/db/schema";
-import { isCvUnlocked, isPaidUser } from "@/lib/subscription";
+import { formatSince } from "@/lib/kenyan-time";
+import {
+  countUnspentCvCredits,
+  isCvUnlocked,
+  isPaidUser,
+} from "@/lib/subscription";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,7 +20,6 @@ import { Icons } from "@/components/ui/icons";
 import { CVPreview } from "@/components/cv-builder/CVPreview";
 import { AtsPanel } from "@/components/cv/AtsPanel";
 import { UnlockCvButton } from "@/components/cv/UnlockCvButton";
-import { countUnspentCvCredits } from "@/lib/subscription";
 
 export const metadata: Metadata = {
   title: "CV",
@@ -54,8 +58,8 @@ export default async function CVDetailPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-bold">{cv.title}</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="heading-page wrap-anywhere">{cv.title}</h1>
             {unlocked && (
               <Badge variant="secondary">
                 <Icons.check className="mr-1 h-3 w-3" />
@@ -64,21 +68,20 @@ export default async function CVDetailPage({
             )}
           </div>
           <p className="text-muted-foreground mt-2">
-            Updated{" "}
-            {cv.updatedAt.toLocaleDateString("en-KE", { dateStyle: "long" })}
+            Edited {formatSince(cv.updatedAt)}
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           <Link href={`/dashboard/cvs/${cv.id}/edit`}>
             <Button variant="outline">
-              <Icons.edit className="mr-2 h-4 w-4" />
+              <Icons.edit />
               Edit
             </Button>
           </Link>
           <a href={`/api/cv/${cv.id}/download`}>
             <Button>
-              <Icons.download className="mr-2 h-4 w-4" />
+              <Icons.download />
               Download PDF
             </Button>
           </a>
@@ -87,10 +90,10 @@ export default async function CVDetailPage({
 
       {!entitled && (
         <Card className="border-dashed">
-          <CardContent className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4">
-            <p className="text-sm text-muted-foreground">
-              This CV downloads with a watermark. Unlock it to remove the
-              watermark and use any template.
+          <CardContent className="flex flex-col sm:flex-row items-center justify-between gap-4 p-6">
+            <p>
+              This CV downloads with our watermark on it. Unlock it to take that
+              off and use any design.
             </p>
             <UnlockCvButton cvId={cv.id} credits={credits} />
           </CardContent>
@@ -99,7 +102,10 @@ export default async function CVDetailPage({
 
       <div className="grid lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
-          <CVPreview data={cv} />
+          <CVPreview
+            data={cv}
+            className="rounded-none border-0 shadow-sheet"
+          />
         </div>
 
         <div className="space-y-6">

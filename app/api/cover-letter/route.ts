@@ -1,10 +1,11 @@
 // app/api/cover-letter/route.ts
 import { NextRequest } from "next/server";
-import { and, count, eq, gte } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db, withTransaction } from "@/lib/db";
 import { aiUsage, coverLetters, cvs } from "@/lib/db/schema";
 import { generateText } from "@/lib/ai/bedrock";
 import { cvToPlainText } from "@/lib/ai/cv-text";
+import { lettersLeft, takeTurns } from "@/lib/allowance";
 import { CV_PROMPTS } from "@/lib/ai/prompts";
 import {
   ApiError,
@@ -24,26 +25,12 @@ import { FREE_TIER_LIMITS } from "@/lib/plans";
 import { isPaidUser } from "@/lib/subscription";
 import { newCoverLetterSchema } from "@/lib/validations/cover-letter";
 
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-
-/**
- * Has a free user had this week's letters? Counted from letters actually
- * written, so a failed attempt costs nothing, and from `ai_usage` rather than
- * the letters themselves, so deleting one doesn't buy another.
- */
-async function weeklyAllowanceSpent(userId: string) {
-  const [{ written }] = await db
-    .select({ written: count() })
-    .from(aiUsage)
-    .where(
-      and(
-        eq(aiUsage.userId, userId),
-        eq(aiUsage.type, "cover_letter"),
-        gte(aiUsage.createdAt, new Date(Date.now() - WEEK_MS))
-      )
-    );
-  return written >= FREE_TIER_LIMITS.coverLettersPerWeek;
-}
+const allowanceSpent = () =>
+  new ApiError(
+    403,
+    `The free plan includes ${FREE_TIER_LIMITS.coverLettersPerWeek} cover letter a week, and you've had this week's. Upgrade to write more.`,
+    "ALLOWANCE_SPENT"
+  );
 
 /** Write a letter and save it, so that leaving the page can't lose it. */
 export async function POST(req: NextRequest) {
@@ -63,12 +50,8 @@ export async function POST(req: NextRequest) {
     if (details.cvId && !cv) throw Errors.NotFound("CV");
 
     const isPaid = await isPaidUser(user.id);
-    if (!isPaid && (await weeklyAllowanceSpent(user.id))) {
-      throw new ApiError(
-        403,
-        "The free plan includes 1 cover letter a week, and you've had this week's. Upgrade to write more.",
-        "ALLOWANCE_SPENT"
-      );
+    if (!isPaid && (await lettersLeft(user.id)).count === 0) {
+      throw allowanceSpent();
     }
 
     const decision = await aj
@@ -85,7 +68,14 @@ export async function POST(req: NextRequest) {
     const generated = await generateText(
       CV_PROMPTS.coverLetterBody({
         ...details,
-        background: cv ? cvToPlainText(cv) : null,
+        // Their own line can name the job they want, and a letter mustn't claim
+        // they already do it.
+        background: cv
+          ? cvToPlainText({
+              ...cv,
+              personalInfo: { ...cv.personalInfo, headline: "" },
+            })
+          : null,
       }),
       { maxTokens: 4000, effort: "medium" }
     );
@@ -105,6 +95,11 @@ export async function POST(req: NextRequest) {
     });
 
     const id = await withTransaction(async (tx) => {
+      if (!isPaid) {
+        // Another may have been written while this one was. Only the first is saved.
+        await takeTurns(user.id, tx);
+        if ((await lettersLeft(user.id, tx)).count === 0) throw allowanceSpent();
+      }
       await tx.insert(aiUsage).values({
         userId: user.id,
         type: "cover_letter",

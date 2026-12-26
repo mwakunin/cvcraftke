@@ -7,44 +7,22 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Icons } from "@/components/ui/icons";
 import type { CVFormData } from "@/lib/types/cv";
-import { personalInfoSchema } from "@/lib/validations/cv";
+import { missingParts, PART_COUNT } from "@/lib/cv-progress";
 
 interface ReviewStepProps {
   data: Partial<CVFormData>;
   onChange: (data: Partial<CVFormData>) => void;
 }
 
-/** Each part is worth the same, so the list below always explains the figure. */
-function partsOf(data: Partial<CVFormData>) {
-  const { personalInfo, summary, experience, education, skills } = data;
-  return [
-    {
-      done: personalInfoSchema.safeParse(personalInfo).success,
-      advice: "Add your name, email, phone number, and location. You need these to save.",
-    },
-    { done: Boolean(summary), advice: "Write a professional summary" },
-    {
-      done: Boolean(experience?.length),
-      advice: "Add a job, an internship, or volunteer work",
-    },
-    { done: Boolean(education?.length), advice: "Add your education" },
-    {
-      done: (skills?.technical?.length ?? 0) >= 3,
-      advice: "Add at least 3 technical skills",
-    },
-    {
-      done: Boolean(personalInfo?.linkedIn),
-      advice: "Add your LinkedIn profile, if you have one",
-    },
-  ];
-}
+const counted = (count = 0, one: string, many = `${one}s`) =>
+  count === 0 ? "None added" : `${count} ${count === 1 ? one : many} added`;
 
 export function ReviewStep({ data, onChange }: ReviewStepProps) {
-  const parts = partsOf(data);
-  const canSave = parts[0].done;
-  const missing = parts.filter((part) => !part.done);
+  const missing = missingParts(data);
+  const canSave = missing[0]?.step !== "personal";
+  // Each part is worth the same, so the list below always explains the figure.
   const completionPercentage = Math.round(
-    (100 * (parts.length - missing.length)) / parts.length
+    (100 * (PART_COUNT - missing.length)) / PART_COUNT
   );
 
   return (
@@ -75,7 +53,7 @@ export function ReviewStep({ data, onChange }: ReviewStepProps) {
               <ul className="space-y-2 pt-2 text-sm text-muted-foreground">
                 {missing.map(({ advice }) => (
                   <li key={advice} className="flex gap-2">
-                    <Icons.alertCircle className="mt-0.5 h-4 w-4 shrink-0 text-orange-500" />
+                    <Icons.alertCircle className="mt-0.5 h-4 w-4 shrink-0 text-foreground" />
                     {advice}
                   </li>
                 ))}
@@ -148,7 +126,7 @@ export function ReviewStep({ data, onChange }: ReviewStepProps) {
             <div>
               <h3 className="font-semibold">Work Experience</h3>
               <p className="text-sm text-muted-foreground mt-1">
-                {data.experience?.length || 0} positions added
+                {counted(data.experience?.length, "position")}
               </p>
             </div>
             {data.experience && data.experience.length > 0 ? (
@@ -184,7 +162,7 @@ export function ReviewStep({ data, onChange }: ReviewStepProps) {
             <div>
               <h3 className="font-semibold">Education</h3>
               <p className="text-sm text-muted-foreground mt-1">
-                {data.education?.length || 0} entries added
+                {counted(data.education?.length, "entry", "entries")}
               </p>
             </div>
             {data.education && data.education.length > 0 ? (
@@ -222,9 +200,11 @@ export function ReviewStep({ data, onChange }: ReviewStepProps) {
             <div>
               <h3 className="font-semibold">Skills</h3>
               <p className="text-sm text-muted-foreground mt-1">
-                {(data.skills?.technical?.length || 0) +
-                  (data.skills?.soft?.length || 0)}{" "}
-                skills added
+                {counted(
+                  (data.skills?.technical?.length ?? 0) +
+                    (data.skills?.soft?.length ?? 0),
+                  "skill"
+                )}
               </p>
             </div>
             {data.skills &&

@@ -1,6 +1,7 @@
 // components/cv-builder/steps/PersonalInfoStep.tsx
 "use client";
 
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { personalInfoSchema } from "@/lib/validations/cv";
@@ -14,32 +15,51 @@ interface PersonalInfoStepProps {
   onChange: (data: Partial<CVFormData>) => void;
 }
 
+const EMPTY: PersonalInfo = {
+  fullName: "",
+  headline: "",
+  email: "",
+  phone: "",
+  location: "",
+  linkedIn: "",
+  website: "",
+  github: "",
+};
+
 export function PersonalInfoStep({ data, onChange }: PersonalInfoStepProps) {
+  const [defaultValues] = useState<PersonalInfo>(() => ({
+    ...EMPTY,
+    ...data.personalInfo,
+  }));
   const {
     register,
     getValues,
+    trigger,
     formState: { errors },
   } = useForm<PersonalInfo>({
     // Nothing submits this form, so check each field as the person leaves it.
     mode: "onBlur",
     resolver: zodResolver(personalInfoSchema),
-    defaultValues: data.personalInfo || {
-      fullName: "",
-      email: "",
-      phone: "",
-      location: "",
-      linkedIn: "",
-      website: "",
-      github: "",
-    },
+    defaultValues,
   });
+
+  // Someone sent back here to put a box right needs to see which one. The empty
+  // ones can wait until they have been there.
+  useEffect(() => {
+    const names = Object.keys(EMPTY) as (keyof PersonalInfo)[];
+    void trigger(names.filter((name) => defaultValues[name]));
+  }, [defaultValues, trigger]);
 
   // Not watch() in an effect: it returns a new object every time, so the wizard
   // would redraw this step, which would update the wizard, without end.
-  const field = (name: keyof PersonalInfo) =>
-    register(name, {
+  const field = (name: keyof PersonalInfo) => ({
+    // The form only fills the boxes once its script has loaded. Until then this
+    // does, or a saved CV looks as if it had lost its details.
+    defaultValue: defaultValues[name],
+    ...register(name, {
       onChange: () => onChange({ personalInfo: getValues() }),
-    });
+    }),
+  });
 
   return (
     <div className="space-y-6">
@@ -61,6 +81,23 @@ export function PersonalInfoStep({ data, onChange }: PersonalInfoStepProps) {
                   {errors.fullName.message}
                 </p>
               )}
+            </div>
+
+            <div>
+              <Label htmlFor="headline">Your job, or the one you want</Label>
+              <Input
+                id="headline"
+                maxLength={100}
+                placeholder="Operations Manager"
+                aria-describedby="headline-help"
+                {...field("headline")}
+              />
+              <p
+                id="headline-help"
+                className="mt-1 text-sm text-muted-foreground"
+              >
+                Goes under your name. Leave it empty to use your latest job.
+              </p>
             </div>
 
             <div className="grid md:grid-cols-2 gap-4">

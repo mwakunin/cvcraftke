@@ -63,7 +63,7 @@ export function PaymentSuccessEmail({
           <li key={item}>{item}</li>
         ))}
       </ul>
-      <EmailButton href={`${process.env.NEXT_PUBLIC_APP_URL}/dashboard/cvs`}>
+      <EmailButton href={`${process.env.NEXT_PUBLIC_APP_URL}/dashboard`}>
         Go to your CVs
       </EmailButton>
       <Text style={text}>

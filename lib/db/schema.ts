@@ -235,6 +235,7 @@ export const cvs = pgTable('cvs', {
   // Personal Info
   personalInfo: jsonb('personal_info').$type<{
     fullName: string;
+    headline?: string;
     email: string;
     phone: string;
     location: string;

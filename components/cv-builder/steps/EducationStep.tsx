@@ -112,7 +112,7 @@ export function EducationStep({ data, onChange }: EducationStepProps) {
 
       {/* Add button */}
       <Button variant="outline" onClick={handleAdd} className="w-full">
-        <Icons.plus className="mr-2 h-4 w-4" />
+        <Icons.plus />
         Add Education
       </Button>
 

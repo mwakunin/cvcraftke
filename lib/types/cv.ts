@@ -1,6 +1,8 @@
 // lib/types/cv.ts
 export interface PersonalInfo {
   fullName: string;
+  /** The line under the name. Without one, the latest job is used. */
+  headline?: string;
   email: string;
   phone: string;
   location: string;

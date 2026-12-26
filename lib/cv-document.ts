@@ -1,5 +1,6 @@
 import type { SectionId } from "@/lib/templates";
 import type { CVFormData, Experience } from "@/lib/types/cv";
+import { capitalise } from "@/lib/utils";
 
 /**
  * What a CV says, separated from how a template draws it.
@@ -29,7 +30,7 @@ export interface CvSection {
 
 export interface CvDocument {
   name: string;
-  /** Current or most recent job title. */
+  /** The person's own line, or their current or most recent job title. */
   headline: string;
   contacts: string[];
   links: string[];
@@ -75,9 +76,6 @@ function dateRange(start: string, end: string | undefined, ongoing: boolean) {
     " – "
   );
 }
-
-const capitalise = (word: string) =>
-  word.charAt(0).toUpperCase() + word.slice(1);
 
 /** Jobs are listed in the order they were added, which may be oldest first. */
 function latestJob(jobs: Experience[]): Experience | undefined {
@@ -202,7 +200,7 @@ export function buildCvDocument(cv: CvSource): CvDocument {
 
   return {
     name: clean(info?.fullName),
-    headline: clean(latestJob(experience)?.position),
+    headline: clean(info?.headline) || clean(latestJob(experience)?.position),
     contacts: [info?.email, info?.phone, info?.location]
       .map(clean)
       .filter(Boolean),

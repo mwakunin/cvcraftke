@@ -9,7 +9,7 @@ import { db } from "@/lib/db";
 import { cvs, portfolios } from "@/lib/db/schema";
 
 export const metadata: Metadata = {
-  title: "Edit portfolio",
+  title: "Edit website",
 };
 
 export default async function EditPortfolioPage({

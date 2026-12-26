@@ -1,6 +1,7 @@
 // app/api/user/change-password/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/auth";
+import { withCookies } from "@/lib/api-error";
 import { changePasswordSchema } from "@/lib/validations/auth";
 import { z } from "zod";
 import { EmailNotifications } from "@/lib/email/notifications";
@@ -40,14 +41,13 @@ export async function POST(req: NextRequest) {
 
     // "Other sessions" includes this one: Better Auth replaces it with a new
     // session, and without the new cookie the user is signed out too.
-    const response = NextResponse.json({
-      success: true,
-      message: "Password changed successfully",
-    });
-    for (const cookie of headers.getSetCookie()) {
-      response.headers.append("set-cookie", cookie);
-    }
-    return response;
+    return withCookies(
+      NextResponse.json({
+        success: true,
+        message: "Password changed successfully",
+      }),
+      headers
+    );
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(

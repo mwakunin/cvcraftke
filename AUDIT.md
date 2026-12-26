@@ -250,6 +250,52 @@ plus Go-Live review), and a scheduler pointed at `POST /api/payments/reconcile`.
       on a small phone.
 - [x] **54. Links shared on WhatsApp had no picture.**
 
+## ✅ Redesign (done, December 2026)
+
+- [x] **55. The landing page looked like any other,** and asked for an account before showing
+      anything. It now opens with a CV whose first two lines are waiting to be typed, and what is typed
+      carries through sign-up to the first CV.
+- [x] **56. The dashboard was counts and shortcuts.** It is now the list of CVs, with what the latest
+      unfinished one still needs, and what is left on the free plan. A phone has a tab bar instead of a
+      menu. `/dashboard/cvs` goes to `/dashboard`.
+- [x] **57. Sign-up asked for the password twice and a ticked box.** Both are gone.
+- [x] **58. A failed AI request used up one of the day's three.** Only answers count now, and the
+      dashboard shows the same figure the routes use.
+- [x] **59. Choosing a plan needed a mouse.** The plans are radio buttons now.
+
+## ✅ Found while reviewing the five pull requests (December 2026)
+
+- [x] **60. A saved profile or picture looked lost for up to five minutes.** The page read a copy that
+      the save didn't refresh. Saving again from that page would have put the old details back.
+- [x] **61. The payment sweep gave up on payments it had never asked about.** Now it asks Safaricom
+      first, for a week.
+- [x] **62. Long CVs lost text at the foot of a page:** many short lines, one very long bullet, or a
+      long list of skills.
+- [x] **63. Changing a job's description did nothing** once its AI bullets had been accepted.
+- [x] **64. A website's old settings could come back.** Each save sent every setting, so a tab left open
+      could turn a CV download on again. Only what was changed is sent now.
+- [x] **65. Publishing a website didn't say that it shares a phone number.** The CV download starts
+      switched on, and the only warning was on a tab nobody has to open.
+- [x] **66. Two cover letters asked for at once were both free.** The limit is checked again as the
+      letter is saved.
+- [x] **67. A message that was sent could be reported as not sent,** if counting it failed.
+- [x] **68. The website editor's preview needed a mouse to scroll,** and the text of "Saved" messages and
+      of buttons on a blue website was too faint. A browser test covers the editor and the site now.
+- [x] **69. A password reset left other devices signed in for up to five minutes,** because each kept a
+      copy of its session.
+- [x] **70. A lost sign-up email locked the person out for good.** Nothing could send another. Signing in
+      with the right password does now.
+- [x] **71. A mistake in an optional link stopped a CV being saved,** with a message about the name and
+      phone number, which were fine. It names the box now.
+- [x] **72. PostHog would have been sent the token in a password reset or account deletion link.**
+- [x] **73. `pnpm db:seed` needed a `.env.local`,** so it failed on a server.
+- [x] **74. The next person at a shared computer was shown the last one's name and job.** Signing up takes
+      them out of the tab now, and the copy waiting for the first CV is dropped after a week.
+- [x] **75. AI suggestions asked for at once went past three a day,** up to eight. They are counted again
+      as each is recorded, like the free letter in 66.
+- [x] **76. Signing in always led to the dashboard,** whatever page had been asked for.
+- [x] **77. Deleting a CV while searching could hide the rest,** with no search box left to clear.
+
 ---
 
 ## ⬜ Still open
@@ -264,9 +310,7 @@ plus Go-Live review), and a scheduler pointed at `POST /api/payments/reconcile`.
 
 **Smaller**
 
-- [ ] No tests for the profile page or for uploading a picture.
-- [ ] The pricing buttons link to `/register?plan=…`, and nothing reads `plan`: the buyer has to find
-      the subscription page. Likewise `/login` ignores the `callbackUrl` that `proxy.ts` sends.
+- [ ] A CV's text has no length limit, and downloading one has no rate limit.
 - [ ] `users.isBanned` is stored and never checked.
 - [ ] The wizard has no step for certifications or projects.
 - [ ] M-Pesa Ratiba (auto-renewal) and automated refunds through the B2C API.

@@ -11,7 +11,7 @@ import { suggestPortfolioName } from "@/lib/portfolio-url";
 import { isPaidUser } from "@/lib/subscription";
 
 export const metadata: Metadata = {
-  title: "Create a portfolio",
+  title: "Make a website",
 };
 
 export default async function NewPortfolioPage() {

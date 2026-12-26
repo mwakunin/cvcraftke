@@ -27,7 +27,7 @@ vi.mock("@/lib/auth/auth", () => ({
 }));
 vi.mock("@/lib/arcjet", () => ({
   aj: { withRule: (rule: string) => ({ protect: () => mocks.protect(rule) }) },
-  aiRateLimiter: "free",
+  aiAttemptLimiter: "free",
   aiRateLimiterPremium: "paid",
   atsRateLimiter: "ats",
 }));
@@ -70,6 +70,15 @@ const subscribe = (userId: string) =>
     status: "active",
     startDate: new Date(),
     endDate: new Date(Date.now() + 1_000_000),
+  });
+
+const use = (type: string, userId: string, createdAt = new Date()) =>
+  db.insert(aiUsage).values({
+    userId,
+    type,
+    createdAt,
+    tokensUsed: 1,
+    model: "test-model",
   });
 
 beforeEach(async () => {
@@ -161,19 +170,57 @@ describe.each([
     expect(promptSent()).not.toContain("undefined");
   });
 
-  it("says when the day's free suggestions are used up", async () => {
+  it("gives a free user three a day, of either kind", async () => {
+    answer(suggestions);
+    await use("summary", "wanjiru");
+    await use("experience", "wanjiru");
+    // None of these are theirs, a suggestion, or today's.
+    await use("summary", "otieno");
+    await use("cover_letter", "wanjiru");
+    await use("summary", "wanjiru", new Date(Date.now() - 25 * 60 * 60 * 1000));
+
+    expect((await route(req(body))).status).toBe(200);
+    mocks.generateText.mockClear();
+
+    const response = await route(req(body));
+    expect(response.status).toBe(429);
+    expect((await response.json()).error).toMatch(/free plan includes 3/);
+    expect(mocks.generateText).not.toHaveBeenCalled();
+  });
+
+  it("gives out the last one once when two are asked for together", async () => {
+    answer(suggestions);
+    await use("summary", "wanjiru");
+    await use("experience", "wanjiru");
+    let second: Response | undefined;
+    mocks.generateText.mockImplementationOnce(async () => {
+      // Another request, answered while the first is still waiting.
+      second = await route(req(body));
+      return mocks.generateText();
+    });
+
+    const first = await route(req(body));
+
+    expect(second?.status).toBe(200);
+    expect(first.status).toBe(429);
+    expect((await first.json()).error).toMatch(/free plan includes 3/);
+    expect(await db.select().from(aiUsage)).toHaveLength(3);
+  });
+
+  it("limits a free user's attempts, since failed ones aren't counted", async () => {
     mocks.protect.mockResolvedValue({ isDenied: () => true });
 
     const response = await route(req(body));
 
     expect(mocks.protect).toHaveBeenCalledWith("free");
     expect(response.status).toBe(429);
-    expect((await response.json()).error).toMatch(/free plan includes 3/);
+    expect((await response.json()).error).toMatch(/Try again later/);
     expect(mocks.generateText).not.toHaveBeenCalled();
   });
 
-  it("counts a subscriber against the larger limit", async () => {
+  it("holds a subscriber only to the larger limit", async () => {
     await subscribe("wanjiru");
+    for (let i = 0; i < 3; i++) await use(type, "wanjiru");
     answer(suggestions);
 
     expect((await route(req(body))).status).toBe(200);

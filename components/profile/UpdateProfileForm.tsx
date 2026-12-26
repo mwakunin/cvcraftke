@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Icons } from "@/components/ui/icons";
+import { messageOf, request } from "@/lib/request";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import type { Session } from "@/lib/auth/auth";
@@ -21,6 +22,14 @@ interface UpdateProfileFormProps {
 export function UpdateProfileForm({ user }: UpdateProfileFormProps) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  // On the boxes too, or they stay empty until this script has loaded.
+  const saved = {
+    name: user.name,
+    phone: user.phone ?? "",
+    location: user.location ?? "",
+    bio: user.bio ?? "",
+    website: user.website ?? "",
+  };
 
   const {
     register,
@@ -28,34 +37,18 @@ export function UpdateProfileForm({ user }: UpdateProfileFormProps) {
     formState: { errors },
   } = useForm<UpdateProfileInput>({
     resolver: zodResolver(updateProfileSchema),
-    defaultValues: {
-      name: user.name,
-      phone: user.phone ?? "",
-      location: user.location ?? "",
-      bio: user.bio ?? "",
-      website: user.website ?? "",
-    },
+    defaultValues: saved,
   });
 
   const onSubmit = async (data: UpdateProfileInput) => {
     setIsLoading(true);
 
     try {
-      const response = await fetch("/api/user/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-
-      if (response.ok) {
-        toast.success("Profile updated successfully!");
-        router.refresh();
-      } else {
-        const error = await response.json();
-        toast.error(error.message || "Failed to update profile");
-      }
-    } catch {
-      toast.error("An unexpected error occurred");
+      await request("/api/user/profile", { method: "PATCH", body: data });
+      toast.success("Profile saved");
+      router.refresh();
+    } catch (error) {
+      toast.error(messageOf(error));
     } finally {
       setIsLoading(false);
     }
@@ -70,6 +63,7 @@ export function UpdateProfileForm({ user }: UpdateProfileFormProps) {
             id="name"
             type="text"
             disabled={isLoading}
+            defaultValue={saved.name}
             {...register("name")}
           />
           {errors.name && (
@@ -98,6 +92,7 @@ export function UpdateProfileForm({ user }: UpdateProfileFormProps) {
             type="tel"
             placeholder="+254712345678"
             disabled={isLoading}
+            defaultValue={saved.phone}
             {...register("phone")}
           />
           {errors.phone && (
@@ -112,6 +107,7 @@ export function UpdateProfileForm({ user }: UpdateProfileFormProps) {
             type="text"
             placeholder="Nairobi, Kenya"
             disabled={isLoading}
+            defaultValue={saved.location}
             {...register("location")}
           />
           {errors.location && (
@@ -126,6 +122,7 @@ export function UpdateProfileForm({ user }: UpdateProfileFormProps) {
             placeholder="Tell us about yourself..."
             rows={4}
             disabled={isLoading}
+            defaultValue={saved.bio}
             {...register("bio")}
           />
           {errors.bio && (
@@ -143,6 +140,7 @@ export function UpdateProfileForm({ user }: UpdateProfileFormProps) {
             type="url"
             placeholder="https://example.com"
             disabled={isLoading}
+            defaultValue={saved.website}
             {...register("website")}
           />
           {errors.website && (
@@ -153,7 +151,7 @@ export function UpdateProfileForm({ user }: UpdateProfileFormProps) {
 
       <Button type="submit" disabled={isLoading}>
         {isLoading && (
-          <Icons.spinner className="mr-2 h-4 w-4 animate-spin" />
+          <Icons.spinner className="animate-spin" />
         )}
         Save Changes
       </Button>

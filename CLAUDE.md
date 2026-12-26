@@ -10,12 +10,13 @@ Guidance for Claude Code (and humans returning after a long gap) working in this
 |---|---|---|
 | Marketing landing page | `/` | Complete |
 | Auth (email+password, Google, verify, reset, delete account) | `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, `/delete-account` | Working |
-| CV builder (7-step wizard → PDF) | `/dashboard/cvs` | Full CRUD + duplicate |
+| CVs (list, 7-step wizard → PDF) | `/dashboard`, `/dashboard/cvs/…` | Full CRUD + duplicate |
 | ATS scanner | on the CV detail page | Bedrock-scored, premium-gated |
 | Cover letters (AI) | `/dashboard/cover-letters` | Write, edit, list, PDF, delete |
 | Portfolio sites | `/portfolio/[subdomain]`, `/dashboard/portfolios` | Create, edit, publish, unpublish, delete |
 | Analytics | `/dashboard/analytics` | Portfolio visits and own AI use |
 | Subscriptions (M-Pesa STK Push) | `/dashboard/subscription` | Working against Daraja sandbox |
+| Account (plan, profile, sign-in, visits, sign out) | `/account` | Links to the pages above and below it |
 
 **Business model — three ways to pay, all via M-Pesa STK push:**
 
@@ -51,7 +52,7 @@ the end, lists what is absent.
 - **Resend** + React Email for transactional mail · **React-PDF** for CVs and letters
 - **Arcjet** for rate limiting and shield
 - **Sentry** + **PostHog** for errors and analytics · **Vitest** and **Playwright** for tests
-- **shadcn/ui** (new-york) + **Tailwind v4** · TanStack Query · Recharts · Zod v4 · sonner
+- **shadcn/ui** (new-york) + **Tailwind v4** · Recharts · Zod v4 · sonner
 
 ## Commands
 
@@ -89,17 +90,19 @@ app/
   portfolio/[subdomain]/   public portfolio sites
 components/
   landing/           marketing page sections
+  start/             the sheet whose first two lines are inputs (see *Starting a CV*)
   cv-builder/        7-step wizard (steps/ holds each step) and the on-screen preview
   cover-letter/      form and editor
   portfolio/         builder, public site renderer, contact form
   account/           account deletion
   analytics/         charts
-  dashboard/         nav, sidebar, stats, activity
+  dashboard/         DashboardNav.tsx: header links on a laptop, tab bar on a phone
   ui/                shadcn primitives + Icons barrel
 lib/
   ai/bedrock.ts      Bedrock client — generateText(), parseJsonResponse()
   ai/prompts.ts      prompt templates
   ai/suggestions.ts  what both CV suggestion routes share: daily limit, call, usage record
+  allowance.ts       what a free account has left today and this week
   arcjet.ts          rate limit rules
   api-error.ts       route handler helpers (see Conventions)
   request.ts         the browser's side of those: request(), messageOf()
@@ -110,11 +113,14 @@ lib/
   plans.ts           product catalog — the only place prices live
   templates.ts       template catalog — the only place a CV design is described
   cv-document.ts     a CV as sections, shared by the PDF, preview, and portfolio
+  cv-progress.ts     which parts of a CV are still missing
+  start-details.ts   the name and job typed before signing up, kept in the browser
   cover-letter.ts    composeLetter(): everything in a letter that isn't AI
   portfolio.ts       portfolio settings, and what a portfolio may show in public
   portfolio-url.ts   portfolio addresses, both kinds
   pdf/               generator.tsx (CVs), letter.tsx, fonts/
-  time-buckets.ts    chart periods, on Kenyan time
+  kenyan-time.ts     days and dates as they are in Kenya
+  time-buckets.ts    chart periods
   storage.ts         S3-compatible object storage for avatars
   subscription.ts    tier + CV-unlock entitlement helpers
   test/              createTestDb(), signing in, PDF reading
@@ -134,7 +140,9 @@ e2e/                 browser tests, and the stand-ins for Neon and Resend they r
   project shipped that way. `lib/auth/auth.test.ts` signs in for real to keep it fixed.
 - **A route that draws a PDF needs an entry in `next.config.ts`'s `outputFileTracingIncludes`**, or
   the deployment has no fonts and every download fails. It works locally either way.
-- **Tailwind v4's `container` doesn't centre itself.** `globals.css` adds that back.
+- **Use `page-width`, not Tailwind's `container`,** which no longer centres itself in v4.
+- **A plain class doesn't override a responsive one.** `p-6` loses to `sm:pt-0`, so the base classes in
+  `components/ui/` have no breakpoints.
 - **`lib/env.ts` is imported from `instrumentation.ts`** so it runs at server boot. Never import it
   from a client component — it reads server-only secrets and will crash the bundle.
 
@@ -160,6 +168,29 @@ export async function POST(req: NextRequest) {
 Order is always **session → validate → authorize → act**. In the browser, call these routes with
 `request()` from `lib/request.ts` and show failures with `messageOf(error)`: it returns the message
 the route wrote for the user, or a plain fallback, and never a raw exception.
+
+### Design
+
+The look is in `app/globals.css`: colours, type sizes, and the `heading-page`, `heading-section`,
+`heading-block`, `quiet-link`, and `shadow-sheet` classes. Use those instead of new colours or sizes.
+
+- One typeface, Familjen Grotesk. CVs and portfolio sites keep their own.
+- `laptop:` (900px) is where the phone layout ends. Design the phone first.
+- The highlighter colour (`bg-highlight`) means "this is where you start, or carry on". Don't
+  decorate with it.
+- Write labels the way people talk, in sentence case. The signed-in pages say "website" for a
+  portfolio. A button names what it does and has no arrow.
+
+### Starting a CV
+
+The landing page, the sign-up page, and an empty dashboard show the same sheet with the same two
+lines to fill in. `lib/start-details.ts` carries what was typed to the first CV. It stays in the
+browser: never put it in a URL. It is forgotten once a CV is saved, the person signs out or deletes
+their account, or a week has passed. Signing up by email takes it out of the tab, because at a cyber
+café the same tab serves the next customer.
+
+The job goes in `personalInfo.headline`, and falls back to the latest position. It may be a job they
+only want, so the cover letter prompt doesn't get it.
 
 ### Next.js 16 specifics
 
@@ -217,6 +248,16 @@ const parsed = parseJsonResponse<Shape>(result.text);
   facts from what the user gave, and never for figures "where possible": that gets made-up ones.
 - The model writes only the paragraphs of a cover letter. Names, date, greeting, and sign-off come
   from `composeLetter()`, so they are always right.
+
+### Free allowance
+
+`lib/allowance.ts` counts the free plan's suggestions and letters from `aiUsage`, which is written
+only when the model has answered, so a failure costs nothing. The routes and the dashboard both ask
+it, so they always agree. Arcjet only limits how fast someone may try. The day starts at midnight in
+Kenya.
+
+The model takes seconds to answer, so a route counts twice: before asking, and again as it records the
+use, after `takeTurns()`. Without the second, requests sent together would all get the last one.
 
 ### Entitlements
 
@@ -307,6 +348,15 @@ Local development needs a public HTTPS tunnel (`cloudflared` / `ngrok`) — Safa
 Account deletion goes through Better Auth's `deleteUser` with an emailed link. Everything the user
 owns is removed by foreign keys; `afterDelete` removes their picture from storage. A new table
 holding user data needs `ON DELETE CASCADE` to `users`.
+
+Change a user's own details with `auth.api.updateUser`. `auth.api.changePassword` starts a new session
+for this device, so pass its cookies on with `withCookies()`.
+
+Don't turn on Better Auth's `cookieCache`. Each device then keeps its own copy of the session, so one
+that a password reset has just signed out carries on, and a saved profile looks unsaved.
+
+Signing in with the right password and an unconfirmed address emails a new link. Better Auth hides a
+failed email at sign-up, so without that a person whose email was lost could never get in.
 
 ### Marketing copy
 

@@ -11,7 +11,7 @@ import { portfolioNameFromHost } from "@/lib/portfolio-url";
  * the login page, which is the opposite of the feature's purpose. CV and
  * cover-letter pages live under `/dashboard`, so they are already covered.
  */
-const protectedRoutes = ["/dashboard", "/profile", "/settings"];
+const protectedRoutes = ["/dashboard", "/account", "/profile", "/settings"];
 
 /**
  * Pages with no use for someone already signed in. The password reset pages
@@ -44,7 +44,7 @@ export async function proxy(request: NextRequest) {
 
   if (isProtectedRoute && !session) {
     const url = new URL("/login", request.url);
-    url.searchParams.set("callbackUrl", pathname);
+    url.searchParams.set("callbackUrl", pathname + search);
     return NextResponse.redirect(url);
   }
 

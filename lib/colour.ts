@@ -25,17 +25,29 @@ export function safeAccent(colour: string | null | undefined): string {
   return colour && /^#[0-9a-f]{6}$/i.test(colour) ? colour : DEFAULT_ACCENT;
 }
 
-/** The accent, darkened only as far as it takes to read as text on white. */
-export function accentAsText(accent: string): string {
+/** The colour, darkened only as far as it takes to reach this contrast with white. */
+function darken(colour: string, contrast: number): string {
   let channels = [1, 3, 5].map((start) =>
-    parseInt(accent.slice(start, start + 2), 16)
+    parseInt(colour.slice(start, start + 2), 16)
   );
   const hex = () =>
     `#${channels.map((c) => Math.round(c).toString(16).padStart(2, "0")).join("")}`;
 
-  // 5.5:1 leaves room for the lightly tinted panels it is also used on.
-  while (1.05 / (luminance(hex()) + 0.05) < 5.5) {
-    channels = channels.map((channel) => channel * 0.92);
+  while (1.05 / (luminance(hex()) + 0.05) < contrast) {
+    channels = channels.map((channel) => channel * 0.98);
   }
   return hex();
 }
+
+/**
+ * The accent to read as text on white. 5.5:1 leaves room for the lightly tinted
+ * panels it is also used on.
+ */
+export const accentAsText = (accent: string) => darken(accent, 5.5);
+
+/**
+ * The accent to put words on, for a website. `textOn` keeps white down to 3:1, so
+ * that a CV has exactly the colour its owner chose. Here it can be a shade darker.
+ */
+export const accentAsFill = (accent: string) =>
+  textOn(accent) === "#ffffff" ? darken(accent, 4.5) : accent;

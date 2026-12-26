@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -155,7 +155,7 @@ export function UpgradeForm({
             <Icons.lock className="h-5 w-5 text-primary shrink-0 mt-0.5" />
             <p className="text-sm">
               {upgradeReason === "portfolio"
-                ? "Portfolio websites are a premium feature. Upgrade to publish yours."
+                ? "A website is part of Premium. Upgrade to publish yours."
                 : "That feature requires a premium plan."}
             </p>
           </CardContent>
@@ -184,52 +184,56 @@ export function UpgradeForm({
               <span className="font-semibold">
                 {cvCredits} unused CV unlock{cvCredits === 1 ? "" : "s"}
               </span>
-              . Pick a premium template on a CV to spend one.
+              . Open a CV to use one.
             </p>
           </CardContent>
         </Card>
       )}
 
       {/* Product selection */}
-      <div className="grid md:grid-cols-3 gap-4">
+      <div role="radiogroup" aria-label="What to buy" className="grid md:grid-cols-3 gap-4">
         {PRODUCT_IDS.map((id) => {
           const product = PRODUCTS[id];
           const selected = planId === id;
           const oneOff = product.kind === "cv_unlock";
 
           return (
-            <Card
+            <label
               key={id}
-              onClick={() => !busy && setPlanId(id)}
               className={cn(
-                "cursor-pointer transition-colors",
-                selected ? "border-primary ring-2 ring-primary/30" : "hover:border-primary/50",
-                busy && "opacity-60 pointer-events-none"
+                "flex cursor-pointer flex-col gap-2 rounded-lg border bg-card p-6",
+                "has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-ring",
+                selected ? "border-primary ring-2 ring-primary" : "hover:border-foreground",
+                busy && "pointer-events-none opacity-60"
               )}
             >
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-lg font-semibold">{product.name}</h3>
-                  {id === "annual" && (
-                    <Badge variant="secondary">Best value</Badge>
-                  )}
-                  {oneOff && <Badge variant="outline">One-off</Badge>}
-                </div>
-              </CardHeader>
-              <CardContent>
-                <p className="text-2xl font-bold">
+              <input
+                type="radio"
+                name="plan"
+                className="sr-only"
+                checked={selected}
+                disabled={busy}
+                onChange={() => setPlanId(id)}
+              />
+              <span className="flex items-center justify-between gap-2">
+                <span className="text-lg font-semibold">{product.name}</span>
+                {id === "annual" && <Badge variant="secondary">Best value</Badge>}
+                {oneOff && <Badge variant="outline">One-off</Badge>}
+              </span>
+              <span>
+                <span className="block text-2xl font-bold">
                   KES {formatKes(product.amountKes)}
                   <span className="text-sm font-normal text-muted-foreground">
                     {product.kind === "subscription"
                       ? `/${product.period}`
                       : " once"}
                   </span>
-                </p>
-                <p className="text-sm text-muted-foreground mt-1">
+                </span>
+                <span className="mt-1 block text-sm text-muted-foreground">
                   {product.description}
-                </p>
-              </CardContent>
-            </Card>
+                </span>
+              </span>
+            </label>
           );
         })}
       </div>
@@ -260,7 +264,7 @@ export function UpgradeForm({
           >
             {busy ? (
               <>
-                <Icons.spinner className="mr-2 h-4 w-4 animate-spin" />
+                <Icons.spinner className="animate-spin" />
                 {phase === "starting" ? "Starting…" : "Waiting for payment…"}
               </>
             ) : (

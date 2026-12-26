@@ -4,10 +4,10 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/auth";
 import { countUnspentCvCredits, getUserTier } from "@/lib/subscription";
 import { headers } from "next/headers";
-import { CVBuilder } from "@/components/cv-builder/CVBuilder";
+import { NewCv } from "@/components/cv-builder/NewCv";
 
 export const metadata: Metadata = {
-  title: "Create New CV",
+  title: "New CV",
 };
 
 export default async function NewCVPage() {
@@ -25,12 +25,11 @@ export default async function NewCVPage() {
   ]);
 
   return (
-    <div className="h-full">
-      <CVBuilder
-        userId={session.user.id}
-        userTier={userTier}
-        cvCredits={cvCredits}
-      />
-    </div>
+    <NewCv
+      name={session.user.name}
+      email={session.user.email}
+      userTier={userTier}
+      cvCredits={cvCredits}
+    />
   );
 }

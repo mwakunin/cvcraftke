@@ -5,7 +5,6 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { PostHogProvider } from "@/lib/analytics/posthog";
 import { PRODUCTS, formatKes } from "@/lib/plans";
-import { Providers } from "./providers";
 
 // `subsets` only says what to load ahead. The files for letters like ĩ and ũ are
 // fetched when a page has one.
@@ -66,10 +65,8 @@ export default function RootLayout({
     <html lang="en" className={familjen.variable}>
       <body>
         <PostHogProvider>
-          <Providers>
-            {children}
-            <Toaster richColors closeButton position="top-right" />
-          </Providers>
+          {children}
+          <Toaster richColors closeButton position="top-right" />
         </PostHogProvider>
       </body>
     </html>

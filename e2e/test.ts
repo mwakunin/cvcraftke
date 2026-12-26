@@ -64,3 +64,17 @@ export async function signIn(page: Page, email: string, password: string) {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.waitForURL("**/dashboard");
 }
+
+/** Premium, without the payment. */
+export async function givePremium(page: Page, email: string) {
+  const response = await page.request.post(
+    `${STAND_INS_URL}/api.stand-in.invalid/sql`,
+    {
+      data: {
+        query: `INSERT INTO subscriptions (user_id, tier) SELECT id, 'premium' FROM "user" WHERE email = $1`,
+        params: [email],
+      },
+    }
+  );
+  expect(response.ok()).toBe(true);
+}

@@ -23,21 +23,18 @@ export const publicAj = arcjet({
 });
 
 /**
- * Free tier: 3 AI suggestions per day — the number advertised on the pricing
- * page (FREE_TIER_LIMITS.aiSuggestionsPerDay in lib/plans.ts).
+ * Free tier: tries at an AI suggestion, whether or not they work. The advertised
+ * three a day are counted in lib/allowance.ts, since a bucket can't give back
+ * what a failed generation took, or say how much is left.
  */
-export const aiRateLimiter = tokenBucket({
+export const aiAttemptLimiter = tokenBucket({
   mode: "LIVE",
-  refillRate: 3,
+  refillRate: 8,
   interval: 86_400,
-  capacity: 3,
+  capacity: 8,
 });
 
-/**
- * Free tier: tries at a cover letter, whether or not they work. The advertised
- * one a week is counted in app/api/cover-letter/route.ts, since a bucket can't
- * give back what a failed generation took.
- */
+/** The same for cover letters. */
 export const coverLetterAttemptLimiter = tokenBucket({
   mode: "LIVE",
   refillRate: 5,

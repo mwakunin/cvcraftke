@@ -1,19 +1,10 @@
-// components/cv/CVsList.tsx
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { CVPreview } from "@/components/cv-builder/CVPreview";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,232 +15,210 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Icons } from "@/components/ui/icons";
-import { formatDistanceToNow } from "date-fns";
-import { toast } from "sonner";
-import { CVPreview } from "@/components/cv-builder/CVPreview";
-import type { cvs as cvsTable } from "@/lib/db/schema";
+import { Input } from "@/components/ui/input";
+import type { CvPart } from "@/lib/cv-progress";
+import type { cvs } from "@/lib/db/schema";
+import { messageOf, request } from "@/lib/request";
 
-type CV = typeof cvsTable.$inferSelect;
-
-interface CVsListProps {
-  cvs: CV[];
+export interface ListedCv {
+  cv: typeof cvs.$inferSelect;
+  /** "today", "3 December". Worked out on the server, on Kenyan time. */
+  edited: string;
+  /** Bought on its own, for good. */
+  unlocked: boolean;
+  watermarked: boolean;
+  /** The first part still to fill in, if there is one. */
+  next: CvPart | null;
 }
 
-export function CVsList({ cvs: initialCVs }: CVsListProps) {
-  const [cvs, setCVs] = useState(initialCVs);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [deleteId, setDeleteId] = useState<string | null>(null);
+/** Above this many it is quicker to type a name than to look for it. */
+const SEARCH_FROM = 9;
 
-  const filteredCVs = cvs.filter((cv) =>
-    cv.title.toLowerCase().includes(searchQuery.toLowerCase())
+export function CVsList({ items }: { items: ListedCv[] }) {
+  const [query, setQuery] = useState("");
+  const canSearch = items.length >= SEARCH_FROM;
+  // Deleting a CV can take the box away while there is still a name in it.
+  const wanted = canSearch ? query.trim().toLowerCase() : "";
+  const shown = items.filter(({ cv }) =>
+    cv.title.toLowerCase().includes(wanted)
   );
 
-  const handleDelete = async (id: string) => {
-    try {
-      const response = await fetch(`/api/cv/${id}`, {
-        method: "DELETE",
-      });
-
-      if (response.ok) {
-        setCVs(cvs.filter((cv) => cv.id !== id));
-        toast.success("CV deleted successfully");
-      } else {
-        toast.error("Failed to delete CV");
-      }
-    } catch {
-      toast.error("An error occurred");
-    } finally {
-      setDeleteId(null);
-    }
-  };
-
-  const handleDuplicate = async (source: CV) => {
-    try {
-      const response = await fetch(`/api/cv/${source.id}/duplicate`, {
-        method: "POST",
-      });
-      const body = await response.json().catch(() => ({}));
-
-      if (response.ok) {
-        // The route answers with the new id only.
-        const copy: CV = {
-          ...source,
-          id: body.data.id,
-          title: `${source.title} (copy)`,
-          atsScore: null,
-          updatedAt: new Date(),
-        };
-        setCVs([copy, ...cvs]);
-        toast.success("CV duplicated successfully");
-      } else {
-        // Says when a copy needs its own unlock.
-        toast.error(body.error || "Failed to duplicate CV");
-      }
-    } catch {
-      toast.error("An error occurred");
-    }
-  };
-
-  if (cvs.length === 0) {
-    return (
-      <Card>
-        <CardContent className="flex flex-col items-center justify-center py-16">
-          <div className="h-24 w-24 rounded-full bg-muted flex items-center justify-center mb-4">
-            <Icons.fileText className="h-12 w-12 text-muted-foreground" />
-          </div>
-          <h3 className="font-semibold text-xl mb-2">No CVs yet</h3>
-          <p className="text-muted-foreground text-center mb-6 max-w-sm">
-            Create your first professional CV in minutes with our AI-powered builder
-          </p>
-          <Link href="/dashboard/cvs/new">
-            <Button size="lg">
-              <Icons.plus className="mr-2 h-4 w-4" />
-              Create Your First CV
-            </Button>
+  return (
+    <>
+      {canSearch && (
+        <Input
+          type="search"
+          aria-label="Find a CV by name"
+          placeholder="Find a CV by name"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          className="max-w-sm"
+        />
+      )}
+      {shown.length === 0 && <p>No CV has that name.</p>}
+      <ul className="grid gap-x-8 gap-y-[26px] laptop:grid-cols-4">
+        {shown.map((item) => (
+          <li key={item.cv.id}>
+            <CvCard {...item} />
+          </li>
+        ))}
+        <li className="max-laptop:hidden">
+          <Link
+            href="/dashboard/cvs/new"
+            className="flex aspect-[210/297] items-center justify-center border-2 border-dashed border-input font-bold hover:border-foreground hover:bg-background"
+          >
+            Start another CV
           </Link>
-        </CardContent>
-      </Card>
-    );
-  }
+        </li>
+      </ul>
+    </>
+  );
+}
+
+function CvCard({ cv, edited, unlocked, watermarked, next }: ListedCv) {
+  const router = useRouter();
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isBusy, startWork] = useTransition();
+  const edit = `/dashboard/cvs/${cv.id}/edit`;
+  const download = `/api/cv/${cv.id}/download`;
+
+  const run = (url: string, method: string, done: string) =>
+    startWork(async () => {
+      try {
+        await request(url, { method });
+        toast.success(done);
+        router.refresh();
+      } catch (error) {
+        // Says when a copy needs its own unlock.
+        toast.error(messageOf(error));
+      }
+    });
 
   return (
-    <div className="space-y-6">
-      {/* Search */}
-      <div className="flex items-center gap-4">
-        <div className="relative flex-1 max-w-md">
-          <Icons.search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            aria-label="Search CVs"
-            placeholder="Search CVs..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10"
-          />
+    <article className="grid grid-cols-[112px_minmax(0,1fr)] items-start gap-4 laptop:grid-cols-1 laptop:gap-[18px]">
+      <Link
+        href={`/dashboard/cvs/${cv.id}`}
+        aria-label={`Open ${cv.title}`}
+        className="relative block aspect-[210/297] overflow-hidden bg-white shadow-sheet"
+      >
+        <span aria-hidden="true" className="block">
+          <CVPreview data={cv} className="rounded-none border-0 shadow-none" />
+          {next && (
+            <span className="absolute inset-x-0 bottom-0 block bg-highlight px-2 py-1.5 text-xs leading-tight font-semibold">
+              {next.action}
+            </span>
+          )}
+        </span>
+      </Link>
+
+      <div className="flex min-w-0 flex-col gap-2.5">
+        <div>
+          <div className="flex items-start justify-between gap-1">
+            <h2 className="min-w-0 text-xl leading-tight font-bold tracking-[-0.01em] wrap-anywhere">
+              {cv.title}
+            </h2>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="-mt-2.5 -mr-2.5 shrink-0"
+                  disabled={isBusy}
+                  aria-label={`More for ${cv.title}`}
+                >
+                  {isBusy ? (
+                    <Icons.spinner className="animate-spin" />
+                  ) : (
+                    <Icons.moreVertical className="rotate-90" />
+                  )}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {next && (
+                  <DropdownMenuItem asChild>
+                    <a href={download}>Download as it is</a>
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem
+                  onClick={() => run(`/api/cv/${cv.id}/duplicate`, "POST", "Copy made")}
+                >
+                  Make a copy
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="text-destructive focus:text-destructive"
+                  onClick={() => setIsDeleting(true)}
+                >
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+          <p className="pt-[3px] text-[16px] text-muted-foreground">
+            Edited {edited}
+          </p>
+          <p className="text-[16px]">
+            {next
+              ? "Not finished"
+              : watermarked
+                ? "Has our watermark"
+                : "No watermark"}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {next ? (
+            <Button asChild>
+              <Link href={`${edit}?step=${next.step}`} aria-label={`Continue: ${cv.title}`}>
+                Continue
+              </Link>
+            </Button>
+          ) : (
+            <>
+              <Button asChild>
+                <a href={download} aria-label={`Download: ${cv.title}`}>
+                  Download
+                </a>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href={edit} aria-label={`Edit: ${cv.title}`}>
+                  Edit
+                </Link>
+              </Button>
+            </>
+          )}
         </div>
       </div>
 
-      {/* CVs Grid */}
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredCVs.map((cv) => (
-          <Card key={cv.id} className="group hover:shadow-lg transition-all">
-            <CardContent className="p-6 space-y-4">
-              {/* Preview */}
-              <Link
-                href={`/dashboard/cvs/${cv.id}`}
-                aria-label={`View ${cv.title}`}
-              >
-                <div className="relative aspect-[3/4] rounded-lg overflow-hidden border bg-white">
-                  <div aria-hidden>
-                    <CVPreview data={cv} className="border-0 shadow-none" />
-                  </div>
-
-                  {/* ATS Score badge */}
-                  {cv.atsScore && (
-                    <Badge
-                      className="absolute top-2 right-2"
-                      variant={cv.atsScore >= 80 ? "default" : "secondary"}
-                    >
-                      ATS {cv.atsScore}%
-                    </Badge>
-                  )}
-                </div>
-              </Link>
-
-              {/* Info */}
-              <div className="space-y-2">
-                <h3 className="font-semibold truncate">{cv.title}</h3>
-                <p className="text-sm text-muted-foreground">
-                  Updated {formatDistanceToNow(new Date(cv.updatedAt), { addSuffix: true })}
-                </p>
-              </div>
-
-              {/* Actions */}
-              <div className="flex gap-2">
-                <Link href={`/dashboard/cvs/${cv.id}/edit`} className="flex-1">
-                  <Button variant="outline" size="sm" className="w-full">
-                    <Icons.edit className="mr-2 h-4 w-4" />
-                    Edit
-                  </Button>
-                </Link>
-
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      aria-label={`More actions for ${cv.title}`}
-                    >
-                      <Icons.moreVertical className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem asChild>
-                      <Link href={`/dashboard/cvs/${cv.id}`}>
-                        <Icons.eye className="mr-2 h-4 w-4" />
-                        View
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <a href={`/api/cv/${cv.id}/download`}>
-                        <Icons.download className="mr-2 h-4 w-4" />
-                        Download PDF
-                      </a>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleDuplicate(cv)}>
-                      <Icons.copy className="mr-2 h-4 w-4" />
-                      Duplicate
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      className="text-destructive"
-                      onClick={() => setDeleteId(cv.id)}
-                    >
-                      <Icons.trash className="mr-2 h-4 w-4" />
-                      Delete
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {/* Delete confirmation dialog */}
-      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
+      <AlertDialog open={isDeleting} onOpenChange={setIsDeleting}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogTitle className="wrap-anywhere">
+              Delete “{cv.title}”?
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete your CV
-              and remove it from our servers.
+              You can’t get it back.
+              {unlocked && " The unlock you bought for it goes too."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>Keep it</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => deleteId && handleDelete(deleteId)}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => run(`/api/cv/${cv.id}`, "DELETE", "CV deleted")}
+              className="bg-destructive text-destructive-foreground hover:bg-foreground"
             >
-              Delete
+              Delete CV
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      {/* Empty state for search */}
-      {filteredCVs.length === 0 && searchQuery && (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center py-16">
-            <Icons.search className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="font-semibold text-xl mb-2">No CVs found</h3>
-            <p className="text-muted-foreground text-center">
-              Try adjusting your search query
-            </p>
-          </CardContent>
-        </Card>
-      )}
-    </div>
+    </article>
   );
 }

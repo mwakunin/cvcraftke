@@ -150,7 +150,7 @@ export function PortfolioBuilder({
   const handleDelete = () =>
     run(async () => {
       await request(`/api/portfolio/${portfolio?.id}`, { method: "DELETE" });
-      toast.success("Portfolio deleted");
+      toast.success("Website deleted");
       router.push("/dashboard/portfolios");
     });
 
@@ -163,11 +163,11 @@ export function PortfolioBuilder({
             className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
           >
             <Icons.chevronLeft className="h-4 w-4" />
-            Portfolio sites
+            Your websites
           </Link>
           <div className="mt-2 flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-bold">
-              {portfolio ? "Edit portfolio" : "Create a portfolio"}
+            <h1 className="heading-page">
+              {portfolio ? "Edit website" : "Make a website"}
             </h1>
             {portfolio && (
               <Badge variant={portfolio.isPublished ? "default" : "secondary"}>
@@ -467,13 +467,13 @@ export function PortfolioBuilder({
                 disabled={busy}
                 className="text-destructive hover:text-destructive"
               >
-                <Icons.trash className="mr-2 h-4 w-4" />
-                Delete portfolio
+                <Icons.trash />
+                Delete website
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Delete this portfolio?</AlertDialogTitle>
+                <AlertDialogTitle>Delete this website?</AlertDialogTitle>
                 <AlertDialogDescription>
                   The page goes offline and its visitor statistics are deleted.
                   Your CV is not affected.
@@ -485,7 +485,7 @@ export function PortfolioBuilder({
                   onClick={handleDelete}
                   className="bg-destructive text-white hover:bg-destructive/90"
                 >
-                  Delete portfolio
+                  Delete website
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -541,7 +541,7 @@ function Preview({ children }: { children: ReactNode }) {
   return (
     <section
       aria-label="Preview"
-      className="xl:sticky xl:top-24 xl:h-[calc(100vh-8rem)] xl:w-[540px] xl:shrink-0"
+      className="xl:sticky xl:top-6 xl:h-[calc(100dvh-3rem)] xl:w-[540px] xl:shrink-0"
     >
       <div className="mb-3 flex h-9 items-center justify-between">
         <h2 className="font-semibold">Preview</h2>
@@ -559,7 +559,14 @@ function Preview({ children }: { children: ReactNode }) {
           ))}
         </div>
       </div>
-      <div className="h-[75vh] overflow-auto rounded-lg border bg-white xl:h-[calc(100%-3rem)]">
+      {/* Nothing in the preview can be focused, so the box itself is: that is how
+          it scrolls without a mouse. */}
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Your website"
+        className="h-[75vh] overflow-auto rounded-lg border bg-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none xl:h-[calc(100%-3rem)]"
+      >
         <div
           inert
           className={cn(

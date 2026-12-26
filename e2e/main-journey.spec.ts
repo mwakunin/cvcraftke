@@ -35,8 +35,8 @@ test("start a CV, sign up, finish it, and download it", async ({ page }) => {
   await finishSignUp(page, email);
   await signIn(page, email, PASSWORD);
 
-  await page.goto("/dashboard/cvs");
-  await page.getByRole("link", { name: /create/i }).first().click();
+  await expect(jobLine).toHaveValue(job);
+  await page.getByRole("link", { name: "Start my CV" }).click();
 
   const step = (name: string) =>
     expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
@@ -46,8 +46,9 @@ test("start a CV, sign up, finish it, and download it", async ({ page }) => {
   await next();
 
   await step("Personal Info");
-  await page.getByLabel("Full Name").fill(NAME);
-  await page.getByLabel("Email").fill(email);
+  await expect(page.getByLabel("Full Name")).toHaveValue(NAME);
+  await expect(jobLine).toHaveValue(job);
+  await expect(page.getByLabel("Email")).toHaveValue(email);
   await page.getByLabel("Phone").fill("+254712345678");
   await page.getByLabel("Location").fill("Nairobi, Kenya");
   // This step once redrew itself without end. React takes a moment to say so.
@@ -90,6 +91,7 @@ test("start a CV, sign up, finish it, and download it", async ({ page }) => {
   await next();
 
   await step("Review");
+  await expect(page.getByLabel("CV Title")).toHaveValue(job);
   await page.getByLabel("CV Title").fill("Accountant CV");
   await page.getByRole("button", { name: "Save CV" }).click();
 
@@ -105,6 +107,7 @@ test("start a CV, sign up, finish it, and download it", async ({ page }) => {
   const { text } = await read(await readFile(await download.path()));
   for (const piece of [
     NAME,
+    job,
     email,
     "+254712345678",
     "Accountant with six years in retail.",

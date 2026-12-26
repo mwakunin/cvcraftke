@@ -2,16 +2,17 @@
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { auth } from "@/lib/auth/auth";
 import { db } from "@/lib/db";
-import { subscriptions, users } from "@/lib/db/schema";
-import { countUnspentCvCredits, getUserTier } from "@/lib/subscription";
+import { users } from "@/lib/db/schema";
+import { formatDay } from "@/lib/kenyan-time";
+import { countUnspentCvCredits, getPlan } from "@/lib/subscription";
 import { UpgradeForm } from "@/components/subscription/UpgradeForm";
 import { Card, CardContent } from "@/components/ui/card";
 
 export const metadata: Metadata = {
-  title: "Subscription",
+  title: "Plan and payments",
 };
 
 interface SubscriptionPageProps {
@@ -31,46 +32,33 @@ export default async function SubscriptionPage({
 
   const { upgrade } = await searchParams;
 
-  const [tier, cvCredits, [profile], [current]] = await Promise.all([
-    getUserTier(session.user.id),
+  const [{ tier, endDate }, cvCredits, [profile]] = await Promise.all([
+    getPlan(session.user.id),
     countUnspentCvCredits(session.user.id),
     db
       .select({ phone: users.phone })
       .from(users)
       .where(eq(users.id, session.user.id))
       .limit(1),
-    db
-      .select({ endDate: subscriptions.endDate })
-      .from(subscriptions)
-      .where(
-        and(
-          eq(subscriptions.userId, session.user.id),
-          inArray(subscriptions.status, ["active", "trial"])
-        )
-      )
-      .orderBy(desc(subscriptions.createdAt))
-      .limit(1),
   ]);
 
   return (
     <div className="space-y-8 max-w-3xl">
       <div>
-        <h1 className="text-3xl font-bold">Subscription</h1>
+        <h1 className="heading-page">Plan and payments</h1>
         <p className="text-muted-foreground mt-2">
-          Unlock every template, unlimited AI, and portfolio websites.
+          Every design, no limits on AI help, and a website from your CV.
         </p>
       </div>
 
-      {current?.endDate && tier !== "free" && (
+      {endDate && (
         <Card>
           <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">
               Your <span className="font-medium capitalize">{tier}</span> plan
               runs until{" "}
               <span className="font-medium text-foreground">
-                {current.endDate.toLocaleDateString("en-KE", {
-                  dateStyle: "long",
-                })}
+                {formatDay(endDate)}
               </span>
               .
             </p>

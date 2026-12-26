@@ -1,156 +1,135 @@
-// components/dashboard/DashboardNav.tsx
 "use client";
 
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Icons } from "@/components/ui/icons";
-import { handleSignOut } from "@/lib/auth/client";
+import type { ReactNode } from "react";
 import Link from "next/link";
-import type { Session } from "@/lib/auth/auth";
-import { Badge } from "@/components/ui/badge";
-import { PRIMARY_NAVIGATION, SECONDARY_NAVIGATION } from "./navigation";
+import { usePathname } from "next/navigation";
+import { Logo } from "@/components/Logo";
+import { cn } from "@/lib/utils";
 
-interface DashboardNavProps {
-  user: Session["user"];
-  /** Resolved from the subscriptions table — not present on the session. */
-  userTier: string;
+interface Section {
+  name: string;
+  /** For the tab bar, where there is room for one word. */
+  short?: string;
+  href: string;
+  /** Pages that belong here without being under `href`. */
+  also?: string[];
+  icon: ReactNode;
 }
 
-export function DashboardNav({ user, userTier }: DashboardNavProps) {
-  const getInitials = (name: string) => {
-    return name
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2);
-  };
+const SECTIONS: Section[] = [
+  {
+    name: "CVs",
+    href: "/dashboard",
+    also: ["/dashboard/cvs"],
+    icon: <path d="M5 2h9l5 5v15H5zM9 12h6M9 16h6" />,
+  },
+  {
+    name: "Cover letters",
+    short: "Letters",
+    href: "/dashboard/cover-letters",
+    icon: <path d="M3 5h18v14H3zM3 6l9 7 9-7" />,
+  },
+  {
+    name: "Website",
+    href: "/dashboard/portfolios",
+    icon: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18" />
+      </>
+    ),
+  },
+  {
+    name: "Account",
+    href: "/account",
+    also: [
+      "/profile",
+      "/settings",
+      "/dashboard/subscription",
+      "/dashboard/analytics",
+    ],
+    icon: (
+      <>
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21c1-5 4-7 8-7s7 2 8 7" />
+      </>
+    ),
+  },
+];
+
+const isUnder = (pathname: string, path: string) =>
+  pathname === path || pathname.startsWith(`${path}/`);
+
+function currentOf({ href, also = [] }: Section, pathname: string) {
+  if (pathname === href) return "page";
+  // Everything is under /dashboard, so that one only matches itself.
+  const paths = href === "/dashboard" ? also : [href, ...also];
+  return paths.some((path) => isUnder(pathname, path)) || undefined;
+}
+
+export function DashboardHeader() {
+  const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="flex h-16 items-center justify-between px-6 lg:px-8">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="lg:hidden"
-              aria-label="Menu"
+    <header className="border-b bg-background">
+      <div className="page-width flex min-h-17 items-center gap-10">
+        <Logo href="/dashboard" />
+        <nav aria-label="Main" className="flex flex-1 gap-7 max-laptop:hidden">
+          {SECTIONS.map((section) => (
+            <Link
+              key={section.href}
+              href={section.href}
+              aria-current={currentOf(section, pathname)}
+              className="quiet-link last:ml-auto aria-[current]:text-primary aria-[current]:shadow-[inset_0_-3px_0_var(--primary)]"
             >
-              <Icons.menu className="h-5 w-5" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-56">
-            {PRIMARY_NAVIGATION.map((item) => (
-              <NavigationItem key={item.href} {...item} />
-            ))}
-            <DropdownMenuSeparator />
-            {SECONDARY_NAVIGATION.map((item) => (
-              <NavigationItem key={item.href} {...item} />
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        {/* Right side */}
-        <div className="ml-auto flex items-center gap-4">
-          <Button asChild>
-            <Link href="/dashboard/cvs/new">
-              <Icons.plus className="mr-2 h-4 w-4" />
-              New CV
+              {section.name}
             </Link>
-          </Button>
-
-          {/* User menu */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="flex items-center gap-2">
-                <Avatar className="h-8 w-8">
-                  <AvatarImage src={user.image || undefined} />
-                  <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
-                </Avatar>
-                <div className="hidden md:block text-left">
-                  <p className="text-sm font-medium">{user.name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {userTier === "free" ? "Free Plan" : "Premium"}
-                  </p>
-                </div>
-                <Icons.chevronDown className="h-4 w-4 text-muted-foreground" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel>
-                <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium">{user.name}</p>
-                  <p className="text-xs text-muted-foreground">{user.email}</p>
-                  {userTier !== "free" && (
-                    <Badge variant="secondary" className="w-fit mt-1">
-                      <Icons.crown className="mr-1 h-3 w-3" />
-                      Premium
-                    </Badge>
-                  )}
-                </div>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link href="/profile" className="cursor-pointer">
-                  <Icons.user className="mr-2 h-4 w-4" />
-                  Profile
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/settings" className="cursor-pointer">
-                  <Icons.settings className="mr-2 h-4 w-4" />
-                  Settings
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/dashboard/subscription" className="cursor-pointer">
-                  <Icons.creditCard className="mr-2 h-4 w-4" />
-                  Subscription
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <a href="mailto:support@cvcraft.co.ke" className="cursor-pointer">
-                  <Icons.helpCircle className="mr-2 h-4 w-4" />
-                  Help &amp; Support
-                </a>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                className="cursor-pointer text-destructive focus:text-destructive"
-                onClick={handleSignOut}
-              >
-                <Icons.logOut className="mr-2 h-4 w-4" />
-                Sign Out
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+          ))}
+        </nav>
       </div>
     </header>
   );
 }
 
-function NavigationItem({
-  name,
-  href,
-  icon: Icon,
-}: (typeof PRIMARY_NAVIGATION)[number]) {
+/** Not in the wizard, which has its own buttons down there. */
+const WIZARD = /^\/dashboard\/cvs\/(new|[^/]+\/edit)$/;
+
+export function DashboardTabs() {
+  const pathname = usePathname();
+  if (WIZARD.test(pathname)) return null;
+
   return (
-    <DropdownMenuItem asChild>
-      <Link href={href} className="cursor-pointer">
-        <Icon className="mr-2 h-4 w-4" />
-        {name}
-      </Link>
-    </DropdownMenuItem>
+    <nav
+      aria-label="Main"
+      data-tab-bar
+      className="sticky bottom-0 z-40 grid grid-cols-4 border-t bg-background pb-[env(safe-area-inset-bottom)] laptop:hidden"
+    >
+      {SECTIONS.map((section) => (
+        <Link
+          key={section.href}
+          href={section.href}
+          aria-current={currentOf(section, pathname)}
+          className={cn(
+            "flex min-h-[62px] flex-col items-center justify-center gap-[3px] text-[15px] leading-tight font-medium text-muted-foreground",
+            "-outline-offset-3 aria-[current]:text-primary aria-[current]:shadow-[inset_0_3px_0_var(--primary)]"
+          )}
+        >
+          <svg
+            aria-hidden="true"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          >
+            {section.icon}
+          </svg>
+          {section.short ?? section.name}
+        </Link>
+      ))}
+    </nav>
   );
 }

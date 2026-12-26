@@ -64,7 +64,7 @@ export default async function AnalyticsPage({
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold">Analytics</h1>
+        <h1 className="heading-page">Visits and AI use</h1>
         <p className="mt-2 text-muted-foreground">
           What you have made, and who has looked at it
         </p>
@@ -95,22 +95,22 @@ export default async function AnalyticsPage({
 
       <Card>
         <CardHeader>
-          <CardTitle>Portfolio visits</CardTitle>
+          <CardTitle>Website visits</CardTitle>
           <CardDescription>
             {site
-              ? "People who opened your portfolio site. Search engines and link previews aren't counted."
-              : "Publish a portfolio to see how many people open it."}
+              ? "People who opened your website. Search engines and link previews aren't counted."
+              : "Publish a website to see how many people open it."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           {!site || !visits ? (
             <Button asChild variant="outline">
-              <Link href="/dashboard/portfolios">Portfolio sites</Link>
+              <Link href="/dashboard/portfolios">Go to Website</Link>
             </Button>
           ) : (
             <>
               {sites.length > 1 && (
-                <nav aria-label="Portfolio" className="flex flex-wrap gap-2">
+                <nav aria-label="Website" className="flex flex-wrap gap-2">
                   {sites.map(({ id, subdomain }) => (
                     <Pill
                       key={id}
