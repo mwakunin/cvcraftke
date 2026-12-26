@@ -59,7 +59,7 @@ export function UnlockCvButton({ cvId, credits }: UnlockCvButtonProps) {
     <Button variant="outline" className="shrink-0" onClick={handleUnlock} disabled={spending}>
       {spending ? (
         <>
-          <Icons.spinner className="mr-2 h-4 w-4 animate-spin" />
+          <Icons.spinner className="animate-spin" />
           Unlocking…
         </>
       ) : (

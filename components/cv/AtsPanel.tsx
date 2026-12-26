@@ -92,7 +92,7 @@ export function AtsPanel({
             </p>
             <Link href="/dashboard/subscription?upgrade=ats">
               <Button variant="outline" className="w-full">
-                <Icons.lock className="mr-2 h-4 w-4" />
+                <Icons.lock />
                 Unlock ATS scanner
               </Button>
             </Link>
@@ -166,12 +166,12 @@ export function AtsPanel({
             >
               {scanning ? (
                 <>
-                  <Icons.spinner className="mr-2 h-4 w-4 animate-spin" />
+                  <Icons.spinner className="animate-spin" />
                   Analysing…
                 </>
               ) : (
                 <>
-                  <Icons.target className="mr-2 h-4 w-4" />
+                  <Icons.target />
                   {score === null ? "Run ATS scan" : "Re-scan"}
                 </>
               )}

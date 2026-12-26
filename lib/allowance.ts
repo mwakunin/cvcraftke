@@ -1,0 +1,63 @@
+import { and, desc, eq, gte, inArray } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { aiUsage } from "@/lib/db/schema";
+import { DAY_MS, startOfDay } from "@/lib/kenyan-time";
+import { FREE_TIER_LIMITS } from "@/lib/plans";
+
+/**
+ * What a free account has left. Counted from `ai_usage`, which is written only
+ * when the model has answered: a failed attempt costs nothing, and deleting a
+ * letter doesn't buy another. The routes and the dashboard both ask here, so
+ * the figure someone reads is the one they get.
+ */
+const WEEK_MS = 7 * DAY_MS;
+
+async function usedSince(
+  userId: string,
+  types: string[],
+  since: Date
+): Promise<Date[]> {
+  const rows = await db
+    .select({ createdAt: aiUsage.createdAt })
+    .from(aiUsage)
+    .where(
+      and(
+        eq(aiUsage.userId, userId),
+        inArray(aiUsage.type, types),
+        gte(aiUsage.createdAt, since)
+      )
+    )
+    .orderBy(desc(aiUsage.createdAt));
+  return rows.flatMap((row) => row.createdAt ?? []);
+}
+
+const left = (limit: number, used: number) => Math.max(0, limit - used);
+
+/** AI suggestions left today. The day starts at midnight in Kenya. */
+export async function suggestionsLeft(userId: string): Promise<number> {
+  const used = await usedSince(
+    userId,
+    ["summary", "experience"],
+    startOfDay()
+  );
+  return left(FREE_TIER_LIMITS.aiSuggestionsPerDay, used.length);
+}
+
+/** Cover letters left, and when there is another if there are none. */
+export async function lettersLeft(
+  userId: string
+): Promise<{ count: number; next: Date | null }> {
+  const limit = FREE_TIER_LIMITS.coverLettersPerWeek;
+  const used = await usedSince(
+    userId,
+    ["cover_letter"],
+    new Date(Date.now() - WEEK_MS)
+  );
+  const count = left(limit, used.length);
+
+  return {
+    count,
+    // The one that has to turn a week old for the number to come back up.
+    next: count ? null : new Date(used[limit - 1].getTime() + WEEK_MS),
+  };
+}

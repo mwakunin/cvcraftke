@@ -162,7 +162,7 @@ export function ExperienceStep({ data, onChange }: ExperienceStepProps) {
               <ul className="space-y-2 text-sm">
                 {exp.achievements.map((achievement, i) => (
                   <li key={i} className="flex items-start gap-2">
-                    <span className="text-muted-foreground mt-1">•</span>
+                    <span className="text-muted-foreground">•</span>
                     <span>{achievement}</span>
                   </li>
                 ))}
@@ -174,7 +174,7 @@ export function ExperienceStep({ data, onChange }: ExperienceStepProps) {
 
       {/* Add button */}
       <Button variant="outline" onClick={handleAdd} className="w-full">
-        <Icons.plus className="mr-2 h-4 w-4" />
+        <Icons.plus />
         Add Experience
       </Button>
 
@@ -307,12 +307,12 @@ export function ExperienceStep({ data, onChange }: ExperienceStepProps) {
                   >
                     {isEnhancing ? (
                       <>
-                        <Icons.spinner className="mr-2 h-4 w-4 animate-spin" />
+                        <Icons.spinner className="animate-spin" />
                         Enhancing...
                       </>
                     ) : (
                       <>
-                        <Icons.sparkles className="mr-2 h-4 w-4" />
+                        <Icons.sparkles />
                         Enhance with AI
                       </>
                     )}

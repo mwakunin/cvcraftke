@@ -21,6 +21,14 @@ interface UpdateProfileFormProps {
 export function UpdateProfileForm({ user }: UpdateProfileFormProps) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  // On the boxes too, or they stay empty until this script has loaded.
+  const saved = {
+    name: user.name,
+    phone: user.phone ?? "",
+    location: user.location ?? "",
+    bio: user.bio ?? "",
+    website: user.website ?? "",
+  };
 
   const {
     register,
@@ -28,13 +36,7 @@ export function UpdateProfileForm({ user }: UpdateProfileFormProps) {
     formState: { errors },
   } = useForm<UpdateProfileInput>({
     resolver: zodResolver(updateProfileSchema),
-    defaultValues: {
-      name: user.name,
-      phone: user.phone ?? "",
-      location: user.location ?? "",
-      bio: user.bio ?? "",
-      website: user.website ?? "",
-    },
+    defaultValues: saved,
   });
 
   const onSubmit = async (data: UpdateProfileInput) => {
@@ -70,6 +72,7 @@ export function UpdateProfileForm({ user }: UpdateProfileFormProps) {
             id="name"
             type="text"
             disabled={isLoading}
+            defaultValue={saved.name}
             {...register("name")}
           />
           {errors.name && (
@@ -98,6 +101,7 @@ export function UpdateProfileForm({ user }: UpdateProfileFormProps) {
             type="tel"
             placeholder="+254712345678"
             disabled={isLoading}
+            defaultValue={saved.phone}
             {...register("phone")}
           />
           {errors.phone && (
@@ -112,6 +116,7 @@ export function UpdateProfileForm({ user }: UpdateProfileFormProps) {
             type="text"
             placeholder="Nairobi, Kenya"
             disabled={isLoading}
+            defaultValue={saved.location}
             {...register("location")}
           />
           {errors.location && (
@@ -126,6 +131,7 @@ export function UpdateProfileForm({ user }: UpdateProfileFormProps) {
             placeholder="Tell us about yourself..."
             rows={4}
             disabled={isLoading}
+            defaultValue={saved.bio}
             {...register("bio")}
           />
           {errors.bio && (
@@ -143,6 +149,7 @@ export function UpdateProfileForm({ user }: UpdateProfileFormProps) {
             type="url"
             placeholder="https://example.com"
             disabled={isLoading}
+            defaultValue={saved.website}
             {...register("website")}
           />
           {errors.website && (
@@ -153,7 +160,7 @@ export function UpdateProfileForm({ user }: UpdateProfileFormProps) {
 
       <Button type="submit" disabled={isLoading}>
         {isLoading && (
-          <Icons.spinner className="mr-2 h-4 w-4 animate-spin" />
+          <Icons.spinner className="animate-spin" />
         )}
         Save Changes
       </Button>

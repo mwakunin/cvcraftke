@@ -16,8 +16,10 @@ export const metadata: Metadata = {
 
 export default async function EditCVPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ step?: string | string[] }>;
 }) {
   const session = await auth.api.getSession({ headers: await headers() });
 
@@ -25,7 +27,7 @@ export default async function EditCVPage({
     redirect("/login");
   }
 
-  const { id } = await params;
+  const [{ id }, { step }] = await Promise.all([params, searchParams]);
 
   const [cv] = await db
     .select()
@@ -56,11 +58,11 @@ export default async function EditCVPage({
 
   return (
     <CVBuilder
-      userId={session.user.id}
       userTier={userTier}
       cvId={cv.id}
       initialData={initialData}
       isUnlocked={unlocked}
+      startStep={typeof step === "string" ? step : undefined}
     />
   );
 }

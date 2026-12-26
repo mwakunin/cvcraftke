@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Icons } from "@/components/ui/icons";
 import { toast } from "sonner";
 import { AILoadingAnimation } from "@/components/ui/AILoadingAnimation";
+import { FREE_TIER_LIMITS } from "@/lib/plans";
 import { messageOf, request } from "@/lib/request";
 import type { CVFormData } from "@/lib/types/cv";
 import type { SummarySuggestions } from "@/lib/validations/ai";
@@ -70,12 +71,12 @@ export function SummaryStep({ data, onChange, userTier }: SummaryStepProps) {
               >
                 {isEnhancing ? (
                   <>
-                    <Icons.spinner className="mr-2 h-4 w-4 animate-spin" />
+                    <Icons.spinner className="animate-spin" />
                     Enhancing...
                   </>
                 ) : (
                   <>
-                    <Icons.sparkles className="mr-2 h-4 w-4" />
+                    <Icons.sparkles />
                     Enhance with AI
                   </>
                 )}
@@ -99,7 +100,8 @@ export function SummaryStep({ data, onChange, userTier }: SummaryStepProps) {
               <div className="mt-4 p-3 bg-muted rounded-lg">
                 <p className="text-sm text-muted-foreground">
                   <Icons.info className="inline h-4 w-4 mr-1" />
-                  Free plan: 3 AI enhancements per day.{" "}
+                  The free plan includes {FREE_TIER_LIMITS.aiSuggestionsPerDay}{" "}
+                  AI suggestions a day.{" "}
                   <a href="/dashboard/subscription" className="text-primary underline">
                     Upgrade for unlimited
                   </a>

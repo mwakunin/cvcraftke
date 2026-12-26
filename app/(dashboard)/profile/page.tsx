@@ -6,7 +6,6 @@ import { headers } from "next/headers";
 import { UpdateProfileForm } from "@/components/profile/UpdateProfileForm";
 import { UploadAvatar } from "@/components/profile/UploadAvatar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 
 export const metadata: Metadata = {
   title: "Profile",
@@ -25,13 +24,8 @@ export default async function ProfilePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Profile</h1>
-        <p className="text-muted-foreground">
-          Manage your account settings and preferences
-        </p>
+        <h1 className="heading-page">Profile</h1>
       </div>
-
-      <Separator />
 
       <div className="grid gap-6">
         <Card>

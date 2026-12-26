@@ -22,6 +22,21 @@ describe("buildPublicProfile", () => {
     expect(json).toContain("Example Logistics Ltd");
   });
 
+  it("gives the job they chose, or else their latest", () => {
+    const headlineOf = (headline?: string) =>
+      buildPublicProfile(
+        {
+          ...SAMPLE_CV,
+          personalInfo: { ...SAMPLE_CV.personalInfo, headline },
+        },
+        { showSocialLinks: true }
+      ).headline;
+
+    expect(headlineOf("Head of Supply")).toBe("Head of Supply");
+    expect(headlineOf("  ")).toBe(SAMPLE_CV.experience[0].position);
+    expect(headlineOf()).toBe(SAMPLE_CV.experience[0].position);
+  });
+
   it("only links to web addresses", () => {
     const { links } = buildPublicProfile(
       {

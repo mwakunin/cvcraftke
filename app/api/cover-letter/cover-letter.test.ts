@@ -33,6 +33,7 @@ vi.mock("@/lib/ai/bedrock", () => ({ generateText: mocks.generateText }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
 import * as dbModule from "@/lib/db";
+import { lettersLeft } from "@/lib/allowance";
 import { POST as write } from "./route";
 import { DELETE as remove, PATCH as update } from "./[id]/route";
 import { GET as download } from "./[id]/download/route";
@@ -122,6 +123,14 @@ describe("writing a letter", () => {
     ]);
   });
 
+  it("isn't told the job on the CV, which may only be one they want", async () => {
+    await db.update(cvs).set({
+      personalInfo: { ...SAMPLE_CV.personalInfo, headline: "Head of Supply" },
+    });
+    await writeLetter();
+    expect(mocks.generateText.mock.calls[0][0]).not.toContain("Head of Supply");
+  });
+
   it("leaves contact details off when asked", async () => {
     await writeLetter({ includeContactInfo: false });
     const [letter] = await db.select().from(coverLetters);
@@ -157,6 +166,13 @@ describe("the free plan's weekly letter", () => {
     const response = await write(req(form()));
     expect(response.status).toBe(403);
     expect(mocks.generateText).toHaveBeenCalledOnce();
+
+    // The dashboard says when the next one is.
+    const { count, next } = await lettersLeft("owner");
+    expect(count).toBe(0);
+    const days = (next!.getTime() - Date.now()) / (24 * 60 * 60 * 1000);
+    expect(days).toBeGreaterThan(6.9);
+    expect(days).toBeLessThanOrEqual(7);
   });
 
   it("isn't used up by a failure", async () => {

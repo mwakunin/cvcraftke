@@ -40,7 +40,7 @@ export default async function CoverLettersPage() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Cover letters</h1>
+          <h1 className="heading-page">Cover letters</h1>
           <p className="mt-2 text-muted-foreground">
             One for each job, written from your CV
           </p>

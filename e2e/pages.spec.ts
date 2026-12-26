@@ -66,6 +66,8 @@ test("signed-in pages", async ({ page }) => {
   const email = `a.long.address.that.will.not.fit.${newAddress()}`;
   await signUp(page, email);
   await signIn(page, email, PASSWORD);
+  await expect(page.getByRole("link", { name: "Start my CV" })).toBeVisible();
+  await expectGoodPage(page);
 
   // On a laptop the form scrolls beside the preview, and the page doesn't.
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -114,24 +116,39 @@ test("signed-in pages", async ({ page }) => {
   await expect(
     page.getByRole("heading", { level: 2, name: "Personal Info" })
   ).toBeInViewport();
-  await page.getByLabel("Full Name").fill(NAME);
-  await page.getByLabel("Email").fill(email);
+  await expect(page.getByLabel("Full Name")).toHaveValue(NAME);
+  await expect(page.getByLabel("Email")).toHaveValue(email);
   await page.getByLabel("Phone").fill("+254712345678");
   await page.getByLabel("Location").fill("Nairobi, Kenya");
   await page.getByRole("button", { name: "Save and exit" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "CV" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "My CV" })).toBeVisible();
   await page.waitForURL(/\/dashboard\/cvs\/[0-9a-f-]{36}$/);
 
   for (const path of [
     "/dashboard",
-    "/dashboard/cvs",
+    "/dashboard/cover-letters",
     "/dashboard/cover-letters/new",
+    "/dashboard/portfolios",
     "/dashboard/subscription",
     "/dashboard/analytics",
+    "/account",
     "/profile",
     "/settings",
   ]) {
     await page.goto(path);
     await expectGoodPage(page);
   }
+
+  // The dashboard leads to the part of the CV that is still missing.
+  await page.goto("/dashboard");
+  await page.getByRole("link", { name: "Write summary" }).click();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Summary" })
+  ).toBeInViewport();
+
+  await page.goto("/dashboard");
+  const tabs = page.getByRole("navigation", { name: "Main" });
+  await tabs.getByRole("link", { name: "Account" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
 });

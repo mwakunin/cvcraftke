@@ -9,6 +9,7 @@ const webUrl = z
 
 export const personalInfoSchema = z.object({
   fullName: z.string().min(2, "Name must be at least 2 characters"),
+  headline: z.string().max(100, "Keep this to 100 characters").optional(),
   email: z.string().email("Invalid email address"),
   phone: z.string().min(10, "Invalid phone number"),
   location: z.string().min(2, "Location is required"),

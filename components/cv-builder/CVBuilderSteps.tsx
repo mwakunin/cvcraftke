@@ -9,9 +9,10 @@ import { EducationStep } from "./steps/EducationStep";
 import { SkillsStep } from "./steps/SkillsStep";
 import { ReviewStep } from "./steps/ReviewStep";
 import type { CVFormData } from "@/lib/types/cv";
+import type { StepId } from "./CVBuilder";
 
 interface CVBuilderStepsProps {
-  currentStep: number;
+  step: StepId;
   data: Partial<CVFormData>;
   onChange: (data: Partial<CVFormData>) => void;
   userTier: string;
@@ -19,14 +20,14 @@ interface CVBuilderStepsProps {
 }
 
 export function CVBuilderSteps({
-  currentStep,
+  step,
   data,
   onChange,
   userTier,
   cvCredits,
 }: CVBuilderStepsProps) {
-  switch (currentStep) {
-    case 1:
+  switch (step) {
+    case "template":
       return (
         <TemplateStep
           data={data}
@@ -35,19 +36,17 @@ export function CVBuilderSteps({
           cvCredits={cvCredits}
         />
       );
-    case 2:
+    case "personal":
       return <PersonalInfoStep data={data} onChange={onChange} />;
-    case 3:
+    case "summary":
       return <SummaryStep data={data} onChange={onChange} userTier={userTier} />;
-    case 4:
+    case "experience":
       return <ExperienceStep data={data} onChange={onChange} userTier={userTier} />;
-    case 5:
+    case "education":
       return <EducationStep data={data} onChange={onChange} />;
-    case 6:
+    case "skills":
       return <SkillsStep data={data} onChange={onChange} />;
-    case 7:
+    case "review":
       return <ReviewStep data={data} onChange={onChange} />;
-    default:
-      return null;
   }
 }

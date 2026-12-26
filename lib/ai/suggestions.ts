@@ -1,7 +1,8 @@
 import type { NextRequest } from "next/server";
+import { suggestionsLeft } from "@/lib/allowance";
 import { ApiError } from "@/lib/api-error";
 import { generateText, parseJsonResponse } from "@/lib/ai/bedrock";
-import { aiRateLimiter, aiRateLimiterPremium, aj } from "@/lib/arcjet";
+import { aiAttemptLimiter, aiRateLimiterPremium, aj } from "@/lib/arcjet";
 import { db } from "@/lib/db";
 import { aiUsage } from "@/lib/db/schema";
 import { FREE_TIER_LIMITS } from "@/lib/plans";
@@ -9,8 +10,8 @@ import { isPaidUser } from "@/lib/subscription";
 
 /**
  * Ask for wording suggestions and count them against the user's allowance.
- * Validate the request first: a refused one shouldn't cost a free user one of
- * the day's few.
+ * Validate the request first: each one that gets here is also an attempt, and
+ * those are limited too.
  */
 export async function suggest<T>(
   req: NextRequest,
@@ -19,16 +20,22 @@ export async function suggest<T>(
   prompt: string
 ): Promise<T> {
   const isPaid = await isPaidUser(userId);
+  if (!isPaid && (await suggestionsLeft(userId)) === 0) {
+    throw new ApiError(
+      429,
+      `The free plan includes ${FREE_TIER_LIMITS.aiSuggestionsPerDay} AI suggestions a day, and you've had today's. Upgrade for more.`,
+      "ALLOWANCE_SPENT"
+    );
+  }
+
   const decision = await aj
-    .withRule(isPaid ? aiRateLimiterPremium : aiRateLimiter)
+    .withRule(isPaid ? aiRateLimiterPremium : aiAttemptLimiter)
     .protect(req, { userId, requested: 1 });
 
   if (decision.isDenied()) {
     throw new ApiError(
       429,
-      isPaid
-        ? "That's a lot of suggestions in a short time. Try again later."
-        : `The free plan includes ${FREE_TIER_LIMITS.aiSuggestionsPerDay} AI suggestions a day, and you've had today's. Upgrade for more.`,
+      "That's a lot of suggestions in a short time. Try again later.",
       "RATE_LIMIT_EXCEEDED"
     );
   }

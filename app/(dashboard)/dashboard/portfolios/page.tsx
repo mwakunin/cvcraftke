@@ -15,7 +15,7 @@ import { portfolioAddress, portfolioUrl } from "@/lib/portfolio-url";
 import { isPaidUser } from "@/lib/subscription";
 
 export const metadata: Metadata = {
-  title: "Portfolio sites",
+  title: "Website",
 };
 
 export default async function PortfoliosPage() {
@@ -45,17 +45,17 @@ export default async function PortfoliosPage() {
     ? {
         href: "/dashboard/subscription?upgrade=portfolio",
         label: "See Premium",
-        text: "Portfolio sites are part of Premium. Pick a CV and it becomes a website you can send to employers.",
+        text: "Websites are part of Premium. Pick a CV and it becomes a page you can send to employers.",
       }
     : cvCount === 0
       ? {
           href: "/dashboard/cvs/new",
-          label: "Create a CV",
-          text: "A portfolio is made from one of your CVs, so start with a CV.",
+          label: "Start a CV",
+          text: "A website is made from one of your CVs, so start with a CV.",
         }
       : {
           href: "/dashboard/portfolios/new",
-          label: "Create a portfolio",
+          label: "Make a website",
           text: "Turn one of your CVs into a website you can send to employers.",
         };
 
@@ -63,7 +63,7 @@ export default async function PortfoliosPage() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Portfolio sites</h1>
+          <h1 className="heading-page">Website</h1>
           <p className="mt-2 text-muted-foreground">
             Your CV as a website, with its own address
           </p>
@@ -79,7 +79,7 @@ export default async function PortfoliosPage() {
         <Card>
           <CardContent className="flex flex-col items-center py-16 text-center">
             <Icons.globe className="mb-4 h-10 w-10 text-muted-foreground" />
-            <h2 className="text-lg font-semibold">No portfolio yet</h2>
+            <h2 className="text-lg font-semibold">No website yet</h2>
             <p className="mt-2 mb-6 max-w-md text-muted-foreground">
               {next.text}
             </p>

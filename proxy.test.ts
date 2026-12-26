@@ -53,10 +53,14 @@ describe("on our own address", () => {
   });
 
   it("sends signed-out visitors from private pages to login", async () => {
-    const { redirect } = await visit("https://cvcraft.co.ke/dashboard/cvs");
-    expect(redirect).toBe(
-      "https://cvcraft.co.ke/login?callbackUrl=%2Fdashboard%2Fcvs"
-    );
+    for (const [path, encoded] of [
+      ["/dashboard/cvs", "%2Fdashboard%2Fcvs"],
+      ["/account", "%2Faccount"],
+    ]) {
+      expect((await visit(`https://cvcraft.co.ke${path}`)).redirect).toBe(
+        `https://cvcraft.co.ke/login?callbackUrl=${encoded}`
+      );
+    }
   });
 
   it("sends signed-in users past login, but lets them set a password", async () => {

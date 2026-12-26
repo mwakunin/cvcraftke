@@ -27,7 +27,11 @@ vi.mock("@/lib/pdf/generator", () => ({ generateCVPDF: mocks.generateCVPDF }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
 import * as dbModule from "@/lib/db";
-import { countUnspentCvCredits } from "@/lib/subscription";
+import {
+  countUnspentCvCredits,
+  getPlan,
+  listUnlockedCvIds,
+} from "@/lib/subscription";
 import { POST as create } from "./route";
 import { DELETE as remove, GET as read, PATCH as update } from "./[id]/route";
 import { GET as download } from "./[id]/download/route";
@@ -205,6 +209,15 @@ describe("single-CV unlock", () => {
 
     expect(await countUnspentCvCredits("owner")).toBe(1);
   });
+
+  it("marks the CV it was spent on in the list, for its owner only", async () => {
+    await buyUnlock();
+    await makeCv(FREE);
+    const id = await makeCv(PREMIUM);
+
+    expect(await listUnlockedCvIds("owner")).toEqual(new Set([id]));
+    expect(await listUnlockedCvIds("other")).toEqual(new Set());
+  });
 });
 
 describe("subscription", () => {
@@ -214,6 +227,7 @@ describe("subscription", () => {
 
     expect(await isWatermarked(await makeCv(PREMIUM))).toBe(false);
     expect(await countUnspentCvCredits("owner")).toBe(1);
+    expect((await getPlan("owner")).tier).toBe("premium");
   });
 
   it("brings the watermark back when it ends, except on an unlocked CV", async () => {
@@ -222,6 +236,7 @@ describe("subscription", () => {
     const other = await makeCv(FREE);
     await subscribe(new Date(Date.now() - DAY));
 
+    expect(await getPlan("owner")).toEqual({ tier: "free", endDate: null });
     expect((await createCv(PREMIUM)).status).toBe(403);
     expect(await isWatermarked(other)).toBe(true);
     expect(await isWatermarked(unlocked)).toBe(false);

@@ -71,17 +71,20 @@ export function CountChart({ data, noun }: { data: Bucket[]; noun: string }) {
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <table className="sr-only">
-        <caption>{noun} per period</caption>
-        <tbody>
-          {data.map(({ key, label, count }) => (
-            <tr key={key}>
-              <th scope="row">{label}</th>
-              <td>{count}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* In a box, because a table keeps its height and would stretch the page. */}
+      <div className="sr-only">
+        <table>
+          <caption>{noun} per period</caption>
+          <tbody>
+            {data.map(({ key, label, count }) => (
+              <tr key={key}>
+                <th scope="row">{label}</th>
+                <td>{count}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }

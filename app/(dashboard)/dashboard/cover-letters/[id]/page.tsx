@@ -32,7 +32,7 @@ export default async function CoverLetterPage({
         >
           All cover letters
         </Link>
-        <h1 className="mt-2 text-3xl font-bold [overflow-wrap:anywhere]">
+        <h1 className="heading-page mt-2 wrap-anywhere">
           {letter.jobTitle}, {letter.companyName}
         </h1>
         <p className="mt-2 text-muted-foreground">

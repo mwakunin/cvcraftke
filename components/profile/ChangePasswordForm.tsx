@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { changePasswordSchema, type ChangePasswordInput } from "@/lib/validations/auth";
+import { PASSWORD_HINT } from "@/components/auth/Field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -78,7 +79,7 @@ export function ChangePasswordForm() {
           <p className="text-sm text-destructive">{errors.newPassword.message}</p>
         )}
         <p className="text-xs text-muted-foreground">
-          Must be at least 8 characters with uppercase, lowercase, number, and special character
+          {PASSWORD_HINT}
         </p>
       </div>
 
@@ -100,7 +101,7 @@ export function ChangePasswordForm() {
 
       <Button type="submit" disabled={isLoading}>
         {isLoading && (
-          <Icons.spinner className="mr-2 h-4 w-4 animate-spin" />
+          <Icons.spinner className="animate-spin" />
         )}
         Change Password
       </Button>

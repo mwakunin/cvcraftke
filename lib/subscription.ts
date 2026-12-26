@@ -12,16 +12,22 @@ const PAID_TIERS: readonly Tier[] = [
   "lifetime",
 ];
 
+export interface CurrentPlan {
+  tier: Tier;
+  /** Null when it doesn't end: the free plan, or a lifetime one. */
+  endDate: Date | null;
+}
+
 /**
- * Resolve a user's current tier.
+ * Resolve the plan a user is on now.
  *
  * Tier lives on the `subscriptions` table, NOT on the Better Auth session — a
  * previous version of this code read `session.user.tier`, which is always
  * `undefined`, so every user was silently treated as premium.
  */
-export async function getUserTier(userId: string): Promise<Tier> {
+export async function getPlan(userId: string): Promise<CurrentPlan> {
   const [subscription] = await db
-    .select({ tier: subscriptions.tier })
+    .select({ tier: subscriptions.tier, endDate: subscriptions.endDate })
     .from(subscriptions)
     .where(
       and(
@@ -37,7 +43,11 @@ export async function getUserTier(userId: string): Promise<Tier> {
     .orderBy(desc(subscriptions.createdAt))
     .limit(1);
 
-  return subscription?.tier ?? "free";
+  return subscription ?? { tier: "free", endDate: null };
+}
+
+export async function getUserTier(userId: string): Promise<Tier> {
+  return (await getPlan(userId)).tier;
 }
 
 export function isPaidTier(tier: Tier): boolean {
@@ -125,6 +135,16 @@ export async function countUnspentCvCredits(userId: string): Promise<number> {
     .where(and(eq(cvUnlocks.userId, userId), isNull(cvUnlocks.cvId)));
 
   return rows.length;
+}
+
+/** Every CV of this user's that has had a credit spent on it. */
+export async function listUnlockedCvIds(userId: string): Promise<Set<string>> {
+  const rows = await db
+    .select({ cvId: cvUnlocks.cvId })
+    .from(cvUnlocks)
+    .where(eq(cvUnlocks.userId, userId));
+
+  return new Set(rows.flatMap(({ cvId }) => cvId ?? []));
 }
 
 /** Whether this specific CV has had a credit spent on it. */

@@ -38,7 +38,7 @@ export default async function NewCoverLetterPage({
   return (
     <div className="mx-auto max-w-3xl space-y-8">
       <div>
-        <h1 className="text-3xl font-bold">Write a cover letter</h1>
+        <h1 className="heading-page">Write a cover letter</h1>
         <p className="mt-2 text-muted-foreground">
           Tell us about the job. You can edit the letter afterwards.
         </p>

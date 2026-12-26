@@ -250,6 +250,19 @@ plus Go-Live review), and a scheduler pointed at `POST /api/payments/reconcile`.
       on a small phone.
 - [x] **54. Links shared on WhatsApp had no picture.**
 
+## ✅ Redesign (done, December 2026)
+
+- [x] **55. The landing page looked like any other,** and asked for an account before showing
+      anything. It now opens with a CV whose first two lines are waiting to be typed, and what is typed
+      carries through sign-up to the first CV.
+- [x] **56. The dashboard was counts and shortcuts.** It is now the list of CVs, with what the latest
+      unfinished one still needs, and what is left on the free plan. A phone has a tab bar instead of a
+      menu. `/dashboard/cvs` goes to `/dashboard`.
+- [x] **57. Sign-up asked for the password twice and a ticked box.** Both are gone.
+- [x] **58. A failed AI request used up one of the day's three.** Only answers count now, and the
+      dashboard shows the same figure the routes use.
+- [x] **59. Choosing a plan needed a mouse.** The plans are radio buttons now.
+
 ---
 
 ## ⬜ Still open
@@ -265,8 +278,7 @@ plus Go-Live review), and a scheduler pointed at `POST /api/payments/reconcile`.
 **Smaller**
 
 - [ ] No tests for the profile page or for uploading a picture.
-- [ ] The pricing buttons link to `/register?plan=…`, and nothing reads `plan`: the buyer has to find
-      the subscription page. Likewise `/login` ignores the `callbackUrl` that `proxy.ts` sends.
+- [ ] `/login` ignores the `callbackUrl` that `proxy.ts` sends.
 - [ ] `users.isBanned` is stored and never checked.
 - [ ] The wizard has no step for certifications or projects.
 - [ ] M-Pesa Ratiba (auto-renewal) and automated refunds through the B2C API.

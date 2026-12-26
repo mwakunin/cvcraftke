@@ -108,10 +108,7 @@ export function formatKes(amount: number): string {
   return amount.toLocaleString("en-KE");
 }
 
-/**
- * Free-tier allowances, as advertised on the pricing page. lib/arcjet.ts enforces
- * the suggestions, and app/api/cover-letter/route.ts the letters.
- */
+/** Free-tier allowances, as advertised on the pricing page. lib/allowance.ts counts them. */
 export const FREE_TIER_LIMITS = {
   aiSuggestionsPerDay: 3,
   coverLettersPerWeek: 1,
