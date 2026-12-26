@@ -9,7 +9,14 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme="light"
       className="toaster group"
-      style={{ fontFamily: "inherit" }}
+      style={
+        {
+          fontFamily: "inherit",
+          // Its own green and red are too faint on their backgrounds to read easily.
+          "--success-text": "hsl(140, 100%, 23%)",
+          "--error-text": "var(--destructive)",
+        } as React.CSSProperties
+      }
       toastOptions={{
         classNames: {
           toast:

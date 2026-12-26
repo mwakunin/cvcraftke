@@ -279,6 +279,8 @@ plus Go-Live review), and a scheduler pointed at `POST /api/payments/reconcile`.
 - [x] **66. Two cover letters asked for at once were both free.** The limit is checked again as the
       letter is saved.
 - [x] **67. A message that was sent could be reported as not sent,** if counting it failed.
+- [x] **68. The website editor's preview needed a mouse to scroll,** and the text of "Saved" messages and
+      of buttons on a blue website was too faint. A browser test covers the editor and the site now.
 
 ---
 
