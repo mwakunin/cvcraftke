@@ -1,9 +1,6 @@
 // components/landing/Templates.tsx
-"use client";
-
 import Image from "next/image";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -35,60 +32,53 @@ export function Templates() {
         </div>
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
-          {TEMPLATES.map((template, index) => (
-            <motion.div
+          {TEMPLATES.map((template) => (
+            <Card
               key={template.id}
-              initial={{ opacity: 0, scale: 0.9 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.5, delay: (index % 3) * 0.1 }}
-              viewport={{ once: true }}
+              className="group hover:shadow-xl transition-all duration-300"
             >
-              <Card className="group hover:shadow-xl transition-all duration-300">
-                <CardContent className="p-4 space-y-4">
-                  <Dialog>
-                    <DialogTrigger asChild>
-                      <button
-                        type="button"
-                        aria-label={`Enlarge the ${template.name} template`}
-                        className="relative block aspect-[1/1.414] w-full overflow-hidden rounded-lg border bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <Image
-                          src={templatePreviewPath(template.id)}
-                          alt=""
-                          fill
-                          sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
-                          className="object-cover"
-                        />
+              <CardContent className="p-4 space-y-4">
+                <Dialog>
+                  <DialogTrigger
+                    type="button"
+                    aria-label={`Enlarge the ${template.name} template`}
+                    className="relative block aspect-[1/1.414] w-full overflow-hidden rounded-lg border bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Image
+                      src={templatePreviewPath(template.id)}
+                      alt=""
+                      fill
+                      sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
+                      className="object-cover"
+                    />
 
-                        {template.isPremium && (
-                          <Badge className="absolute top-2 right-2">
-                            <Icons.crown className="mr-1 h-3 w-3" />
-                            Premium
-                          </Badge>
-                        )}
-                      </button>
-                    </DialogTrigger>
-                    <DialogContent className="max-h-[95vh] max-w-3xl overflow-y-auto">
-                      <DialogTitle>{template.name}</DialogTitle>
-                      <Image
-                        src={templatePreviewPath(template.id)}
-                        alt={`Sample CV in the ${template.name} template`}
-                        width={800}
-                        height={1132}
-                        className="h-auto w-full border"
-                      />
-                    </DialogContent>
-                  </Dialog>
+                    {template.isPremium && (
+                      <Badge className="absolute top-2 right-2">
+                        <Icons.crown className="mr-1 h-3 w-3" />
+                        Premium
+                      </Badge>
+                    )}
+                  </DialogTrigger>
+                  <DialogContent className="max-h-[95vh] max-w-3xl overflow-y-auto">
+                    <DialogTitle>{template.name}</DialogTitle>
+                    <Image
+                      src={templatePreviewPath(template.id)}
+                      alt={`Sample CV in the ${template.name} template`}
+                      width={800}
+                      height={1132}
+                      className="h-auto w-full border"
+                    />
+                  </DialogContent>
+                </Dialog>
 
-                  <div>
-                    <h3 className="font-semibold">{template.name}</h3>
-                    <p className="text-sm text-muted-foreground">
-                      {template.description}
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
+                <div>
+                  <h3 className="font-semibold">{template.name}</h3>
+                  <p className="text-sm text-muted-foreground">
+                    {template.description}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
           ))}
         </div>
 

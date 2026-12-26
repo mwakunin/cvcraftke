@@ -2,6 +2,12 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
 
 const nextConfig: NextConfig = {
+  // The browser tests build into their own folder, so they can run beside
+  // `pnpm dev`, and keep no cache, because stopping them would damage it.
+  ...(process.env.BROWSER_TESTS && {
+    distDir: ".next/browser-tests",
+    experimental: { turbopackFileSystemCacheForDev: false },
+  }),
   // The PDF renderer opens its fonts by path at run time, which the build can't
   // see. Without this a serverless deployment has no fonts and every download
   // fails. Any new route that draws a PDF needs an entry.

@@ -69,7 +69,8 @@ export async function POST(
     }
 
     const result = await generateText(ATS_OPTIMIZATION_PROMPT(cvToPlainText(cv)), {
-      maxTokens: 2000,
+      // Covers the model's thinking as well as its answer.
+      maxTokens: 4000,
       effort: "medium",
     });
 

@@ -1,6 +1,6 @@
 // components/landing/FAQ.tsx
-"use client";
-
+import { FREE_TIER_LIMITS, formatKes, PRODUCTS } from "@/lib/plans";
+import { portfolioAddress } from "@/lib/portfolio-url";
 import { Badge } from "@/components/ui/badge";
 import {
   Accordion,
@@ -13,52 +13,52 @@ const faqs = [
   {
     question: "Is CVCraft really free?",
     answer:
-      "Yes! Our free plan includes 1 professional template, basic AI suggestions (3 per day), and PDF downloads with a small watermark. You can create and download a complete CV without paying anything.",
+      `Yes. The free plan includes 1 template, ${FREE_TIER_LIMITS.aiSuggestionsPerDay} AI suggestions a day, ${FREE_TIER_LIMITS.coverLettersPerWeek} cover letter a week, and PDF downloads with a watermark across the page. You can make and download a complete CV without paying anything.`,
   },
   {
     question: "What makes CVCraft different from other CV builders?",
     answer:
-      "CVCraft is built specifically for the Kenyan job market with features like M-Pesa payments, Kenya-specific templates, and templates optimized for local companies. Our AI understands the local context and generates content that resonates with Kenyan employers.",
+      `It's built for Kenya. You pay by M-Pesa, in shillings, and you can buy a single CV for KES ${formatKes(PRODUCTS.single_cv.amountKes)} instead of a subscription. Names with letters like ĩ and ũ print correctly in every template.`,
   },
   {
     question: "Are the templates really ATS-friendly?",
     answer:
-      "Absolutely! All our templates are tested against major Applicant Tracking Systems (ATS) used by Kenyan companies. We avoid graphics, tables, and formatting that could confuse ATS parsers. Our premium ATS scanner gives you a score and specific recommendations.",
+      "Every template is saved as real text, not a picture, with standard section headings, and we test that all of it can be read back out of the PDF. Employers use many different systems, so we can't promise how any one of them will treat your CV. The premium ATS scanner gives you a score and specific suggestions.",
   },
   {
     question: "How does the AI content enhancement work?",
     answer:
-      "Our AI analyzes your input and generates 3 professional variations using achievement-focused language, action verbs, and quantifiable results. You can choose the version you like best or edit it further. It's like having a professional CV writer on demand!",
+      "It reads what you wrote and suggests 3 versions with stronger wording. Pick one, edit it, or keep your own. Check anything it suggests, especially numbers, before you send your CV.",
   },
   {
-    question: "Can I cancel my subscription anytime?",
+    question: "Will I be charged again automatically?",
     answer:
-      "Yes, you can cancel anytime with no questions asked. If you cancel within 7 days, you'll get a full refund. After that, you'll retain access until the end of your billing period.",
+      "No. A payment covers 30 days or a year, then simply runs out unless you pay again, so there is nothing to cancel. If you change your mind within 7 days of paying for a subscription, email us for a full refund.",
   },
   {
     question: "What payment methods do you accept?",
     answer:
-      "We accept M-Pesa (mobile money) and card payments via Pesapal (Visa, Mastercard). M-Pesa is instant, while card payments may take a few minutes to process.",
+      "M-Pesa. Enter your number, approve the prompt on your phone, and your plan starts as soon as Safaricom confirms the payment.",
   },
   {
     question: "Do I need design skills to use CVCraft?",
     answer:
-      "Not at all! Our templates are pre-designed by professionals. Just fill in your information, choose your colors, and you're done. The AI helps with the writing, so you don't need to be a wordsmith either.",
+      "No. Fill in your details, pick a template and a colour, and the layout is done for you. The AI helps with the wording too.",
   },
   {
     question: "Can I use CVCraft on my phone?",
     answer:
-      "Yes! CVCraft works perfectly on mobile devices. You can create, edit, and download your CV from your smartphone. However, for the best experience, we recommend using a laptop or desktop for initial creation.",
+      "Yes. You can create, edit, and download your CV on your phone. A laptop makes the longer typing easier.",
   },
   {
     question: "How does the portfolio website work?",
     answer:
-      "When you upgrade to premium, you can generate a beautiful portfolio website from your CV in one click. You'll get a unique URL (yourname.cvcraftsite.com) that you can share with employers. It's mobile-responsive and looks professional.",
+      `With Premium, you can turn a CV into a website with its own address, such as ${portfolioAddress("yourname")}. Choose a theme, see it before you publish, and take it down whenever you like. It works on phones and computers.`,
   },
   {
     question: "Is my data safe?",
     answer:
-      "Yes! We take security seriously. All data is encrypted, we never share your information with third parties, and you can delete your account and data anytime. We comply with Kenya's Data Protection Act.",
+      "We never sell your data. We share it only with the companies that run parts of the service, such as Safaricom for payments, and our privacy policy lists all of them. You can delete your account and everything in it from Settings.",
   },
 ];
 
@@ -97,7 +97,7 @@ export function FAQ() {
 
         <p className="text-center text-muted-foreground mt-12">
           Still have questions?{" "}
-          <a href="mailto:hello@cvcraft.co.ke" className="text-primary hover:underline">
+          <a href="mailto:hello@cvcraft.co.ke" className="text-primary underline">
             Contact our support team
           </a>
         </p>

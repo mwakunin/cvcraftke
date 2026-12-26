@@ -7,14 +7,45 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Icons } from "@/components/ui/icons";
 import type { CVFormData } from "@/lib/types/cv";
+import { personalInfoSchema } from "@/lib/validations/cv";
 
 interface ReviewStepProps {
   data: Partial<CVFormData>;
   onChange: (data: Partial<CVFormData>) => void;
 }
 
+/** Each part is worth the same, so the list below always explains the figure. */
+function partsOf(data: Partial<CVFormData>) {
+  const { personalInfo, summary, experience, education, skills } = data;
+  return [
+    {
+      done: personalInfoSchema.safeParse(personalInfo).success,
+      advice: "Add your name, email, phone number, and location. You need these to save.",
+    },
+    { done: Boolean(summary), advice: "Write a professional summary" },
+    {
+      done: Boolean(experience?.length),
+      advice: "Add a job, an internship, or volunteer work",
+    },
+    { done: Boolean(education?.length), advice: "Add your education" },
+    {
+      done: (skills?.technical?.length ?? 0) >= 3,
+      advice: "Add at least 3 technical skills",
+    },
+    {
+      done: Boolean(personalInfo?.linkedIn),
+      advice: "Add your LinkedIn profile, if you have one",
+    },
+  ];
+}
+
 export function ReviewStep({ data, onChange }: ReviewStepProps) {
-  const completionPercentage = calculateCompletion(data);
+  const parts = partsOf(data);
+  const canSave = parts[0].done;
+  const missing = parts.filter((part) => !part.done);
+  const completionPercentage = Math.round(
+    (100 * (parts.length - missing.length)) / parts.length
+  );
 
   return (
     <div className="space-y-6">
@@ -23,12 +54,11 @@ export function ReviewStep({ data, onChange }: ReviewStepProps) {
         <CardContent className="p-6">
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-semibold">Profile Completion</h3>
-                <p className="text-sm text-muted-foreground">
-                  {completionPercentage}% complete
-                </p>
-              </div>
+              <h3 className="font-semibold">
+                {missing.length === 0
+                  ? "Every section is filled in"
+                  : "Before you send this CV"}
+              </h3>
               <div className="text-3xl font-bold text-primary">
                 {completionPercentage}%
               </div>
@@ -41,30 +71,23 @@ export function ReviewStep({ data, onChange }: ReviewStepProps) {
               />
             </div>
 
-            {completionPercentage < 100 && (
-              <div className="space-y-2 pt-2">
-                <p className="text-sm font-medium">To improve your CV:</p>
-                <ul className="text-sm text-muted-foreground space-y-1">
-                  {!data.personalInfo?.linkedIn && (
-                    <li className="flex items-center gap-2">
-                      <Icons.alertCircle className="h-4 w-4 text-orange-500" />
-                      Add your LinkedIn profile
-                    </li>
-                  )}
-                  {!data.summary && (
-                    <li className="flex items-center gap-2">
-                      <Icons.alertCircle className="h-4 w-4 text-orange-500" />
-                      Write a professional summary
-                    </li>
-                  )}
-                  {(!data.skills?.technical || data.skills.technical.length < 3) && (
-                    <li className="flex items-center gap-2">
-                      <Icons.alertCircle className="h-4 w-4 text-orange-500" />
-                      Add at least 3 technical skills
-                    </li>
-                  )}
-                </ul>
-              </div>
+            {missing.length > 0 && (
+              <ul className="space-y-2 pt-2 text-sm text-muted-foreground">
+                {missing.map(({ advice }) => (
+                  <li key={advice} className="flex gap-2">
+                    <Icons.alertCircle className="mt-0.5 h-4 w-4 shrink-0 text-orange-500" />
+                    {advice}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {canSave && (
+              <p className="text-sm">
+                {missing.length === 0
+                  ? "Read it once more for mistakes, then save it. You can download the PDF from the next page."
+                  : "You can save it now and come back to finish it."}
+              </p>
             )}
           </div>
         </CardContent>
@@ -249,60 +272,6 @@ export function ReviewStep({ data, onChange }: ReviewStepProps) {
           )}
         </CardContent>
       </Card>
-
-      {/* Final checks */}
-      <Card className="border-primary">
-        <CardContent className="p-6">
-          <div className="flex items-start gap-4">
-            <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-              <Icons.rocket className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <h3 className="font-semibold mb-2">Ready to publish?</h3>
-              <p className="text-sm text-muted-foreground mb-4">
-                Your CV looks great! Click &quot;Publish CV&quot; to save and start
-                downloading or sharing it with employers.
-              </p>
-              <ul className="text-sm space-y-2">
-                <li className="flex items-center gap-2">
-                  <Icons.check className="h-4 w-4 text-green-500" />
-                  <span>ATS-friendly format</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Icons.check className="h-4 w-4 text-green-500" />
-                  <span>Professional design</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Icons.check className="h-4 w-4 text-green-500" />
-                  <span>Ready to download</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
-}
-
-function calculateCompletion(data: Partial<CVFormData>): number {
-  let score = 0;
-  const checks = [
-    data.personalInfo?.fullName,
-    data.personalInfo?.email,
-    data.personalInfo?.phone,
-    data.personalInfo?.location,
-    data.personalInfo?.linkedIn,
-    data.summary,
-    data.experience && data.experience.length > 0,
-    data.education && data.education.length > 0,
-    data.skills?.technical && data.skills.technical.length >= 3,
-    data.templateId,
-  ];
-
-  checks.forEach((check) => {
-    if (check) score += 10;
-  });
-
-  return score;
 }

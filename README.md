@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CVCraft Kenya
 
-## Getting Started
+An AI job-application service for the Kenyan market: build a CV, download it as a PDF, write a cover
+letter for a job, and publish a portfolio site. Paid for by M-Pesa.
 
-First, run the development server:
+Built with Next.js 16, React 19, Drizzle on Neon Postgres, Better Auth, and Claude on AWS Bedrock.
+
+## Running it
+
+You need Node 22 or later, pnpm, and a [Neon](https://neon.tech) database.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+cp .env.example .env.local   # then fill it in
+pnpm db:migrate              # create the tables
+pnpm db:seed                 # add the CV templates; without them no CV can be made
+pnpm dev                     # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`.env.example` explains each setting. The app checks the required ones when it starts, and names any
+that are missing. Without the M-Pesa settings payments are switched off, and without the S3 settings
+profile pictures are.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+M-Pesa has to reach your machine to confirm a payment, so testing one locally needs a public HTTPS
+tunnel (`cloudflared` or `ngrok`) in `MPESA_CALLBACK_URL`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Checking a change
 
-## Learn More
+```bash
+pnpm typecheck
+pnpm lint
+pnpm test
+```
 
-To learn more about Next.js, take a look at the following resources:
+The tests need no database or keys, but `pnpm test` ends by driving the app in a browser, so it needs
+Chrome or Chromium installed. CI runs these and a build on every pull request.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deploying
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Set the variables from `.env.example` on the host, with the real address in `NEXT_PUBLIC_APP_URL`
+   and `BETTER_AUTH_URL`.
+2. Run `pnpm db:migrate` and `pnpm db:seed` against the production database.
+3. Turn on the payment sweep, which rescues payments whose confirmation never arrived. In the GitHub
+   repository, set the secrets `APP_URL` and `CRON_SECRET`, then run
+   `gh workflow enable reconcile.yml`.
 
-## Deploy on Vercel
+## More
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [CLAUDE.md](CLAUDE.md): how the code is organised, and the rules it depends on
+- [AUDIT.md](AUDIT.md): what was wrong, what was fixed, and what is still open

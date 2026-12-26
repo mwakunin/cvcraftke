@@ -10,7 +10,9 @@ import { Badge } from "@/components/ui/badge";
 import { Icons } from "@/components/ui/icons";
 import { toast } from "sonner";
 import { AILoadingAnimation } from "@/components/ui/AILoadingAnimation";
+import { messageOf, request } from "@/lib/request";
 import type { CVFormData } from "@/lib/types/cv";
+import type { SummarySuggestions } from "@/lib/validations/ai";
 
 interface SummaryStepProps {
   data: Partial<CVFormData>;
@@ -20,41 +22,26 @@ interface SummaryStepProps {
 
 export function SummaryStep({ data, onChange, userTier }: SummaryStepProps) {
   const [isEnhancing, setIsEnhancing] = useState(false);
-  const [suggestions, setSuggestions] = useState<{
-    conservative: string;
-    dynamic: string;
-    balanced: string;
-  } | null>(null);
+  const [suggestions, setSuggestions] = useState<SummarySuggestions | null>(
+    null
+  );
 
   const handleEnhance = async () => {
-    if (!data.summary || data.summary.length < 10) {
-      toast.error("Please write a summary first");
-      return;
-    }
-
     setIsEnhancing(true);
     setSuggestions(null);
 
     try {
-      const response = await fetch("/api/ai/enhance-summary", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          summary: data.summary,
-          role: data.personalInfo?.fullName, // You can add a role field
-        }),
-      });
-
-      if (response.ok) {
-        const result = await response.json();
-        setSuggestions(result.suggestions);
-        toast.success("AI suggestions generated!");
-      } else {
-        const error = await response.json();
-        toast.error(error.message || "Failed to enhance summary");
-      }
-    } catch {
-      toast.error("An error occurred");
+      setSuggestions(
+        await request<SummarySuggestions>("/api/ai/enhance-summary", {
+          body: {
+            summary: data.summary ?? "",
+            // The first job listed is usually the one they have now.
+            role: data.experience?.[0]?.position,
+          },
+        })
+      );
+    } catch (error) {
+      toast.error(messageOf(error));
     } finally {
       setIsEnhancing(false);
     }
@@ -113,7 +100,7 @@ export function SummaryStep({ data, onChange, userTier }: SummaryStepProps) {
                 <p className="text-sm text-muted-foreground">
                   <Icons.info className="inline h-4 w-4 mr-1" />
                   Free plan: 3 AI enhancements per day.{" "}
-                  <a href="/dashboard/subscription" className="text-primary hover:underline">
+                  <a href="/dashboard/subscription" className="text-primary underline">
                     Upgrade for unlimited
                   </a>
                 </p>
@@ -148,7 +135,11 @@ export function SummaryStep({ data, onChange, userTier }: SummaryStepProps) {
                   <Badge variant="secondary" className="capitalize">
                     {type}
                   </Badge>
-                  <Button size="sm" variant="ghost">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label={`Use the ${type} version`}
+                  >
                     <Icons.check className="h-4 w-4" />
                   </Button>
                 </div>

@@ -91,6 +91,7 @@ export function EducationStep({ data, onChange }: EducationStepProps) {
                 <Button
                   variant="ghost"
                   size="sm"
+                  aria-label={`Edit ${edu.degree || "this course"}`}
                   onClick={() => setEditingId(edu.id)}
                 >
                   <Icons.edit className="h-4 w-4" />
@@ -98,6 +99,7 @@ export function EducationStep({ data, onChange }: EducationStepProps) {
                 <Button
                   variant="ghost"
                   size="sm"
+                  aria-label={`Delete ${edu.degree || "this course"}`}
                   onClick={() => handleDelete(edu.id)}
                 >
                   <Icons.trash className="h-4 w-4 text-destructive" />

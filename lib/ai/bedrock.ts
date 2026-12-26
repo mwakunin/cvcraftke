@@ -36,11 +36,11 @@ export interface GenerateTextResult {
 }
 
 const client = new BedrockRuntimeClient({
-  region: process.env.AWS_REGION ?? "us-east-1",
+  region: process.env.AWS_REGION || "us-east-1",
 });
 
 function resolveModelId(key: ModelKey = "DEFAULT"): string {
-  return process.env.BEDROCK_MODEL_ID ?? MODELS[key];
+  return process.env.BEDROCK_MODEL_ID || MODELS[key];
 }
 
 /**

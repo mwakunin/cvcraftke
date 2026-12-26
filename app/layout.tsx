@@ -9,12 +9,16 @@ import { Providers } from "./providers";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
+  // The sharing picture needs a full address, or WhatsApp can't fetch it.
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
+  ),
   title: {
     default: "CVCraft Kenya - AI-Powered CV & Portfolio Builder",
     template: "%s | CVCraft Kenya",
   },
   description:
-    "Create professional, ATS-friendly CVs, cover letters, and portfolio websites with AI. Kenya's #1 job application toolkit.",
+    "Create professional, ATS-friendly CVs, cover letters, and portfolio websites with AI. Built for job seekers in Kenya, with payment by M-Pesa.",
   keywords: [
     "CV builder",
     "resume maker",

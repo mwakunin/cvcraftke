@@ -1,7 +1,7 @@
 // components/cv-builder/CVBuilder.tsx
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CVBuilderSteps } from "./CVBuilderSteps";
 import { CVPreview } from "./CVPreview";
@@ -16,6 +16,7 @@ import { Icons } from "@/components/ui/icons";
 import { toast } from "sonner";
 import type { CVFormData } from "@/lib/types/cv";
 import { FREE_TEMPLATE_ID } from "@/lib/plans";
+import { personalInfoSchema } from "@/lib/validations/cv";
 
 interface CVBuilderProps {
   userId: string;
@@ -32,9 +33,11 @@ interface CVBuilderProps {
   cvCredits?: number;
 }
 
+const PERSONAL_INFO_STEP = 2;
+
 const STEPS = [
   { id: 1, name: "Template", description: "Choose your design" },
-  { id: 2, name: "Personal Info", description: "Basic details" },
+  { id: PERSONAL_INFO_STEP, name: "Personal Info", description: "Basic details" },
   { id: 3, name: "Summary", description: "Professional summary" },
   { id: 4, name: "Experience", description: "Work history" },
   { id: 5, name: "Education", description: "Academic background" },
@@ -61,16 +64,14 @@ export function CVBuilder({
     }
   );
 
-  const handleNext = () => {
-    if (currentStep < STEPS.length) {
-      setCurrentStep(currentStep + 1);
-    }
-  };
+  const heading = useRef<HTMLHeadingElement>(null);
+  const isLastStep = currentStep === STEPS.length;
 
-  const handlePrevious = () => {
-    if (currentStep > 1) {
-      setCurrentStep(currentStep - 1);
-    }
+  /** Each step starts from its heading, wherever the last one was left. */
+  const goTo = (step: number) => {
+    setCurrentStep(step);
+    heading.current?.scrollIntoView();
+    heading.current?.focus({ preventScroll: true });
   };
 
   const handleDataChange = (stepData: Partial<CVFormData>) => {
@@ -78,6 +79,15 @@ export function CVBuilder({
   };
 
   const handleSave = async () => {
+    // The one part a CV can't be saved without.
+    if (!personalInfoSchema.safeParse(cvData.personalInfo).success) {
+      toast.error(
+        "To save, add your name, email, phone number, and location first"
+      );
+      goTo(PERSONAL_INFO_STEP);
+      return;
+    }
+
     setIsSaving(true);
 
     try {
@@ -91,7 +101,7 @@ export function CVBuilder({
 
       if (response.ok) {
         const id = cvId ?? body.data?.id ?? body.id;
-        toast.success(isEditing ? "Changes saved" : "CV created");
+        toast.success(isEditing ? "Changes saved" : "CV saved");
         router.push(`/dashboard/cvs/${id}`);
         router.refresh();
       } else {
@@ -107,14 +117,21 @@ export function CVBuilder({
   };
 
   return (
-    <div className="flex h-[calc(100vh-5rem)] gap-6">
+    // On a phone the page itself scrolls. Beside the preview, each half does, in
+    // what the header, its border, and the page's padding leave of the window.
+    <div className="flex gap-6 lg:h-[calc(100vh-8rem-1px)]">
       {/* Left side - Form steps */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="max-w-3xl mx-auto py-8">
+      <div className="min-w-0 flex-1 lg:overflow-y-auto">
+        <h1 className="sr-only">{isEditing ? "Edit CV" : "Create a CV"}</h1>
+        <div className="max-w-3xl mx-auto lg:pt-8">
           {/* Progress indicator */}
           <div className="mb-8">
             <div className="flex items-center justify-between mb-2">
-              <h2 className="text-2xl font-bold">
+              <h2
+                ref={heading}
+                tabIndex={-1}
+                className="scroll-mt-24 text-2xl font-bold outline-none lg:scroll-mt-8"
+              >
                 {STEPS[currentStep - 1].name}
               </h2>
               <span className="text-sm text-muted-foreground">
@@ -134,56 +151,67 @@ export function CVBuilder({
             </div>
           </div>
 
-          {/* Step content */}
-          <CVBuilderSteps
-            currentStep={currentStep}
-            data={cvData}
-            onChange={handleDataChange}
-            userTier={isUnlocked ? "unlocked" : userTier}
-            cvCredits={cvCredits}
-          />
+          {/* Step content. The margins keep the field being typed in clear of
+              the header and of the buttons below. */}
+          <div className="[&_*]:scroll-my-24">
+            <CVBuilderSteps
+              currentStep={currentStep}
+              data={cvData}
+              onChange={handleDataChange}
+              userTier={isUnlocked ? "unlocked" : userTier}
+              cvCredits={cvCredits}
+            />
+          </div>
 
-          {/* Navigation buttons */}
-          <div className="flex justify-between mt-8 pt-6 border-t">
+          {/* Always in reach, however long the step is */}
+          <div className="sticky bottom-0 z-30 -mx-6 mt-8 flex gap-2 border-t bg-background px-6 py-4 lg:mx-0 lg:px-0">
             <Button
               variant="outline"
-              onClick={handlePrevious}
+              aria-label="Previous"
+              onClick={() => goTo(currentStep - 1)}
               disabled={currentStep === 1}
             >
-              <Icons.chevronLeft className="mr-2 h-4 w-4" />
-              Previous
+              <Icons.chevronLeft />
+              <span className="hidden sm:inline">Previous</span>
             </Button>
 
-            <div className="flex gap-2">
+            {!isLastStep && (
               <Button
                 variant="outline"
-                onClick={() => handleSave()}
+                className="sm:ml-auto"
+                onClick={handleSave}
                 disabled={isSaving}
               >
-                Save Draft
+                {isSaving && <Icons.spinner className="animate-spin" />}
+                Save and exit
               </Button>
+            )}
 
-              {currentStep === STEPS.length ? (
-                <Button onClick={() => handleSave()} disabled={isSaving}>
-                  {isSaving && (
-                    <Icons.spinner className="mr-2 h-4 w-4 animate-spin" />
-                  )}
-                  Publish CV
-                </Button>
-              ) : (
-                <Button onClick={handleNext}>
-                  Next
-                  <Icons.arrowRight className="ml-2 h-4 w-4" />
-                </Button>
-              )}
-            </div>
+            {isLastStep ? (
+              <Button
+                className="flex-1 sm:ml-auto sm:flex-none"
+                onClick={handleSave}
+                disabled={isSaving}
+              >
+                {isSaving && <Icons.spinner className="animate-spin" />}
+                {isEditing ? "Save changes" : "Save CV"}
+              </Button>
+            ) : (
+              <Button
+                className="flex-1 sm:flex-none"
+                onClick={() => goTo(currentStep + 1)}
+              >
+                Next
+                <Icons.arrowRight />
+              </Button>
+            )}
           </div>
         </div>
       </div>
 
       {/* Right side - Live preview */}
       <div className="hidden lg:block w-[400px] border-l bg-muted/30">
-        <div className="sticky top-0 p-6 h-[calc(100vh-5rem)] overflow-y-auto">
+        <div className="h-full overflow-y-auto p-6">
           <div className="mb-4 flex items-center justify-between">
             <h3 className="font-semibold">Live Preview</h3>
             <Dialog>

@@ -152,7 +152,7 @@ const buttonContainer = {
 };
 
 const button = {
-  backgroundColor: "#3b82f6",
+  backgroundColor: "#1356ed",
   borderRadius: "8px",
   color: "#fff",
   fontSize: "16px",
@@ -169,7 +169,7 @@ const hr = {
 };
 
 const link = {
-  color: "#3b82f6",
+  color: "#1356ed",
   textDecoration: "underline",
 };
 

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { Badge, badgeVariants } from "@/components/ui/badge";
 import { Icons } from "@/components/ui/icons";
 import {
   Select,
@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import type { CVFormData, Skills } from "@/lib/types/cv";
 
 interface SkillsStepProps {
@@ -37,28 +38,28 @@ export function SkillsStep({ data, onChange }: SkillsStepProps) {
     "native" | "fluent" | "intermediate" | "basic"
   >("intermediate");
 
+  const addTechnical = (skill: string) => {
+    if (!skill || skills.technical.includes(skill)) return;
+    const updated = { ...skills, technical: [...skills.technical, skill] };
+    setSkills(updated);
+    onChange({ skills: updated });
+  };
+
   const handleAddTechnical = () => {
-    if (technicalInput.trim()) {
-      const updated = {
-        ...skills,
-        technical: [...skills.technical, technicalInput.trim()],
-      };
-      setSkills(updated);
-      onChange({ skills: updated });
-      setTechnicalInput("");
-    }
+    addTechnical(technicalInput.trim());
+    setTechnicalInput("");
+  };
+
+  const addSoft = (skill: string) => {
+    if (!skill || skills.soft.includes(skill)) return;
+    const updated = { ...skills, soft: [...skills.soft, skill] };
+    setSkills(updated);
+    onChange({ skills: updated });
   };
 
   const handleAddSoft = () => {
-    if (softInput.trim()) {
-      const updated = {
-        ...skills,
-        soft: [...skills.soft, softInput.trim()],
-      };
-      setSkills(updated);
-      onChange({ skills: updated });
-      setSoftInput("");
-    }
+    addSoft(softInput.trim());
+    setSoftInput("");
   };
 
   const handleAddLanguage = () => {
@@ -138,12 +139,13 @@ export function SkillsStep({ data, onChange }: SkillsStepProps) {
 
           <div className="flex gap-2">
             <Input
+              aria-label="Technical skill"
               placeholder="e.g., JavaScript, Python, AWS..."
               value={technicalInput}
               onChange={(e) => setTechnicalInput(e.target.value)}
               onKeyPress={(e) => e.key === "Enter" && handleAddTechnical()}
             />
-            <Button onClick={handleAddTechnical}>
+            <Button onClick={handleAddTechnical} aria-label="Add a technical skill">
               <Icons.plus className="h-4 w-4" />
             </Button>
           </div>
@@ -151,17 +153,17 @@ export function SkillsStep({ data, onChange }: SkillsStepProps) {
           {/* Popular suggestions */}
           <div className="flex flex-wrap gap-2">
             {popularTechnical.map((skill) => (
-              <Badge
+              <button
                 key={skill}
-                variant="outline"
-                className="cursor-pointer hover:bg-primary hover:text-primary-foreground"
-                onClick={() => {
-                  setTechnicalInput(skill);
-                  handleAddTechnical();
-                }}
+                type="button"
+                className={cn(
+                  badgeVariants({ variant: "outline" }),
+                  "cursor-pointer hover:bg-primary hover:text-primary-foreground"
+                )}
+                onClick={() => addTechnical(skill)}
               >
                 + {skill}
-              </Badge>
+              </button>
             ))}
           </div>
 
@@ -172,8 +174,10 @@ export function SkillsStep({ data, onChange }: SkillsStepProps) {
                 <Badge key={index} variant="secondary" className="text-sm">
                   {skill}
                   <button
+                    type="button"
+                    aria-label={`Remove ${skill}`}
                     onClick={() => handleRemoveTechnical(index)}
-                    className="ml-2 hover:text-destructive"
+                    className="-my-1 -mr-2 ml-1 p-1.5 hover:text-destructive"
                   >
                     <Icons.x className="h-3 w-3" />
                   </button>
@@ -196,12 +200,13 @@ export function SkillsStep({ data, onChange }: SkillsStepProps) {
 
           <div className="flex gap-2">
             <Input
+              aria-label="Soft skill"
               placeholder="e.g., Leadership, Communication..."
               value={softInput}
               onChange={(e) => setSoftInput(e.target.value)}
               onKeyPress={(e) => e.key === "Enter" && handleAddSoft()}
             />
-            <Button onClick={handleAddSoft}>
+            <Button onClick={handleAddSoft} aria-label="Add a soft skill">
               <Icons.plus className="h-4 w-4" />
             </Button>
           </div>
@@ -209,17 +214,17 @@ export function SkillsStep({ data, onChange }: SkillsStepProps) {
           {/* Popular suggestions */}
           <div className="flex flex-wrap gap-2">
             {popularSoft.map((skill) => (
-              <Badge
+              <button
                 key={skill}
-                variant="outline"
-                className="cursor-pointer hover:bg-primary hover:text-primary-foreground"
-                onClick={() => {
-                  setSoftInput(skill);
-                  handleAddSoft();
-                }}
+                type="button"
+                className={cn(
+                  badgeVariants({ variant: "outline" }),
+                  "cursor-pointer hover:bg-primary hover:text-primary-foreground"
+                )}
+                onClick={() => addSoft(skill)}
               >
                 + {skill}
-              </Badge>
+              </button>
             ))}
           </div>
 
@@ -230,8 +235,10 @@ export function SkillsStep({ data, onChange }: SkillsStepProps) {
                 <Badge key={index} variant="secondary" className="text-sm">
                   {skill}
                   <button
+                    type="button"
+                    aria-label={`Remove ${skill}`}
                     onClick={() => handleRemoveSoft(index)}
-                    className="ml-2 hover:text-destructive"
+                    className="-my-1 -mr-2 ml-1 p-1.5 hover:text-destructive"
                   >
                     <Icons.x className="h-3 w-3" />
                   </button>
@@ -254,6 +261,7 @@ export function SkillsStep({ data, onChange }: SkillsStepProps) {
 
           <div className="flex gap-2">
             <Input
+              aria-label="Language"
               placeholder="e.g., English, Swahili..."
               value={languageInput}
               onChange={(e) => setLanguageInput(e.target.value)}
@@ -269,7 +277,10 @@ export function SkillsStep({ data, onChange }: SkillsStepProps) {
                     )
                   }
             >
-              <SelectTrigger className="w-[150px]">
+              <SelectTrigger
+                aria-label="How well you speak it"
+                className="w-32 sm:w-[150px]"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -280,7 +291,7 @@ export function SkillsStep({ data, onChange }: SkillsStepProps) {
               </SelectContent>
             </Select>
 
-            <Button onClick={handleAddLanguage}>
+            <Button onClick={handleAddLanguage} aria-label="Add a language">
               <Icons.plus className="h-4 w-4" />
             </Button>
           </div>
@@ -302,6 +313,7 @@ export function SkillsStep({ data, onChange }: SkillsStepProps) {
                   <Button
                     variant="ghost"
                     size="sm"
+                    aria-label={`Remove ${lang.language}`}
                     onClick={() => handleRemoveLanguage(index)}
                   >
                     <Icons.trash className="h-4 w-4 text-destructive" />

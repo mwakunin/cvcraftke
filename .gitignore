@@ -39,3 +39,6 @@ drizzle/
 
 # sentry
 .sentryclirc
+
+# playwright — screenshots and traces of failed browser tests
+/test-results/

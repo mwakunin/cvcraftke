@@ -1,6 +1,4 @@
 // components/landing/CTA.tsx
-"use client";
-
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Icons } from "@/components/ui/icons";
@@ -13,9 +11,8 @@ export function CTA() {
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold">
             Ready to Land Your Dream Job?
           </h2>
-          <p className="text-xl opacity-90">
-            Join 10,000+ Kenyan job seekers who&apos;ve transformed their careers with CVCraft.
-            Start building your perfect CV today - it&apos;s free!
+          <p className="text-xl">
+            Make your first CV free. Pay by M-Pesa only if you want more.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -40,7 +37,7 @@ export function CTA() {
             </Link>
           </div>
 
-          <div className="flex items-center justify-center gap-8 pt-8 text-sm opacity-90">
+          <div className="flex items-center justify-center gap-8 pt-8 text-sm">
             <div className="flex items-center gap-2">
               <Icons.check className="h-5 w-5" />
               <span>No credit card required</span>

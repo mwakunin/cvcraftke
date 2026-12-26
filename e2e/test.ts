@@ -1,0 +1,59 @@
+import { expect, test as base, type Page } from "@playwright/test";
+import { STAND_INS_URL } from "./settings";
+import type { Email } from "./stand-ins";
+
+export const PASSWORD = "Passw0rd!";
+
+/** An error in the browser fails a test even if the page still looks right. */
+export const test = base.extend<{ browserErrors: void }>({
+  browserErrors: [
+    async ({ page }, use) => {
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      page.on("console", (message) => {
+        if (message.type() === "error") errors.push(message.text());
+      });
+      await use();
+      expect(errors).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+/** A new address each time, so a retry doesn't find the last run's account. */
+export const newAddress = () => `wanjiru.${Date.now()}@example.com`;
+
+/** The link in the newest email to this address with this subject. */
+export async function emailedLink(page: Page, to: string, subject: RegExp) {
+  let link: string | undefined;
+  await expect(async () => {
+    const inbox: Email[] = await (
+      await page.request.get(`${STAND_INS_URL}/inbox`)
+    ).json();
+    const email = inbox.findLast((e) => e.to === to && subject.test(e.subject));
+    link = email?.html.match(/href="([^"]*\/api\/auth\/[^"]*)"/)?.[1];
+    expect(link).toBeTruthy();
+  }).toPass();
+  return link!.replaceAll("&amp;", "&");
+}
+
+export async function signUp(page: Page, email: string) {
+  await page.goto("/register");
+  await page.getByLabel("Full Name").fill("Wanjiru Kamau");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Confirm Password").fill(PASSWORD);
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Create Account" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+
+  await page.goto(await emailedLink(page, email, /verify/i));
+}
+
+export async function signIn(page: Page, email: string, password: string) {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  await page.waitForURL("**/dashboard");
+}

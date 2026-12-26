@@ -1,4 +1,5 @@
 // lib/email/resend.ts
+import * as Sentry from "@sentry/nextjs";
 import { Resend } from "resend";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -35,6 +36,9 @@ export async function sendEmail({
     return { success: true, data };
   } catch (error) {
     console.error("Failed to send email:", error);
+    // Better Auth swallows what its callbacks throw, so report it here or a
+    // sign-up that never got its email goes unnoticed.
+    Sentry.captureException(error);
     throw error;
   }
 }

@@ -86,7 +86,7 @@ const buttonContainer = {
 };
 
 const button = {
-  backgroundColor: "#3b82f6",
+  backgroundColor: "#1356ed",
   borderRadius: "6px",
   color: "#ffffff",
   fontSize: "16px",

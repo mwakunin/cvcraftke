@@ -1,10 +1,8 @@
 // components/landing/Features.tsx
-"use client";
-
 import { Icons } from "@/components/ui/icons";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { motion } from "framer-motion";
+import { TEMPLATES } from "@/lib/templates";
 
 const features = [
   {
@@ -15,9 +13,9 @@ const features = [
   },
   {
     icon: Icons.layout,
-    title: "15+ ATS-Friendly Templates",
+    title: `${TEMPLATES.length} Templates`,
     description:
-      "Choose from professionally designed templates that pass applicant tracking systems. All fully customizable.",
+      "From traditional to modern, each in any colour. Every one is saved as real text that applicant tracking systems can read.",
   },
   {
     icon: Icons.globe,
@@ -29,19 +27,19 @@ const features = [
     icon: Icons.fileText,
     title: "Smart Cover Letters",
     description:
-      "AI generates personalized cover letters tailored to each job description in seconds.",
+      "Paste the advert and get a letter that answers it, written from your own CV. Edit it, then download it as a PDF.",
   },
   {
     icon: Icons.target,
     title: "ATS Optimization Scanner",
     description:
-      "Get a score and actionable tips to ensure your CV passes applicant tracking systems.",
+      "Get a score and specific tips on making your CV easier for applicant tracking systems to read.",
   },
   {
     icon: Icons.download,
-    title: "Multiple Export Formats",
+    title: "Ready to Send",
     description:
-      "Download as PDF, DOCX, or plain text. No watermarks on premium plans.",
+      "Download a PDF that looks the same on every phone and computer. No watermark once you've paid.",
   },
 ];
 
@@ -63,24 +61,19 @@ export function Features() {
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {features.map((feature, index) => (
-            <motion.div
+          {features.map((feature) => (
+            <Card
               key={feature.title}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: index * 0.1 }}
-              viewport={{ once: true }}
+              className="h-full border-2 hover:border-primary transition-colors"
             >
-              <Card className="h-full border-2 hover:border-primary transition-colors">
-                <CardContent className="p-6 space-y-4">
-                  <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center">
-                    <feature.icon className="h-6 w-6 text-primary" />
-                  </div>
-                  <h3 className="text-xl font-semibold">{feature.title}</h3>
-                  <p className="text-muted-foreground">{feature.description}</p>
-                </CardContent>
-              </Card>
-            </motion.div>
+              <CardContent className="p-6 space-y-4">
+                <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <feature.icon className="h-6 w-6 text-primary" />
+                </div>
+                <h3 className="text-xl font-semibold">{feature.title}</h3>
+                <p className="text-muted-foreground">{feature.description}</p>
+              </CardContent>
+            </Card>
           ))}
         </div>
       </div>

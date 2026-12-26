@@ -1,8 +1,13 @@
 // app/(dashboard)/settings/page.tsx
 import { Metadata } from "next";
-import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth/auth";
 import { headers } from "next/headers";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { eq } from "drizzle-orm";
+import { RequestAccountDeletion } from "@/components/account/RequestAccountDeletion";
+import { auth } from "@/lib/auth/auth";
+import { db } from "@/lib/db";
+import { accounts } from "@/lib/db/schema";
 import { ChangePasswordForm } from "@/components/profile/ChangePasswordForm";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -23,8 +28,12 @@ export default async function SettingsPage() {
     redirect("/login");
   }
 
-  // Check if user has password (not OAuth-only)
-  const hasPassword = true; // You'll need to check this from your DB
+  const logins = await db
+    .select({ provider: accounts.providerId })
+    .from(accounts)
+    .where(eq(accounts.userId, session.user.id));
+  const hasLogin = (provider: string) =>
+    logins.some((login) => login.provider === provider);
 
   return (
     <div className="space-y-6">
@@ -37,7 +46,7 @@ export default async function SettingsPage() {
 
       <Separator />
 
-      <div className="grid gap-6">
+      <div className="grid grid-cols-1 gap-6">
         <Card>
           <CardHeader>
             <CardTitle>Account Status</CardTitle>
@@ -46,48 +55,57 @@ export default async function SettingsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0">
                 <p className="font-medium">Email Verification</p>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm text-muted-foreground wrap-anywhere">
                   {session.user.email}
                 </p>
               </div>
               {session.user.emailVerified ? (
-                <Badge variant="default">Verified</Badge>
+                <Badge className="shrink-0">Verified</Badge>
               ) : (
-                <Badge variant="destructive">Not Verified</Badge>
+                <Badge variant="destructive" className="shrink-0">
+                  Not Verified
+                </Badge>
               )}
             </div>
           </CardContent>
         </Card>
 
-        {hasPassword && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Change Password</CardTitle>
-              <CardDescription>
-                Update your password to keep your account secure
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
+        <Card>
+          <CardHeader>
+            <CardTitle>Password</CardTitle>
+            <CardDescription>
+              {hasLogin("credential")
+                ? "Changing it signs you out everywhere else"
+                : "You sign in with Google, so you don't have one"}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {hasLogin("credential") ? (
               <ChangePasswordForm />
-            </CardContent>
-          </Card>
-        )}
+            ) : (
+              <Button asChild variant="outline">
+                <Link href="/forgot-password">Set a password by email</Link>
+              </Button>
+            )}
+          </CardContent>
+        </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Connected Accounts</CardTitle>
+            <CardTitle>Google sign-in</CardTitle>
             <CardDescription>
-              Manage your connected social accounts
+              Signing in with a Google account that has this email address
+              connects it
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-muted rounded-full flex items-center justify-center">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="w-10 h-10 shrink-0 bg-muted rounded-full flex items-center justify-center">
                    <svg className="h-5 w-5" viewBox="0 0 24 24">
   <path
     d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -107,14 +125,19 @@ export default async function SettingsPage() {
   />
 </svg>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <p className="font-medium">Google</p>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-sm text-muted-foreground wrap-anywhere">
                       {session.user.email}
                     </p>
                   </div>
                 </div>
-                <Badge>Connected</Badge>
+                <Badge
+                  variant={hasLogin("google") ? "default" : "secondary"}
+                  className="shrink-0"
+                >
+                  {hasLogin("google") ? "Connected" : "Not connected"}
+                </Badge>
               </div>
             </div>
           </CardContent>
@@ -122,18 +145,14 @@ export default async function SettingsPage() {
 
         <Card className="border-destructive">
           <CardHeader>
-            <CardTitle className="text-destructive">Danger Zone</CardTitle>
+            <CardTitle>Delete account</CardTitle>
             <CardDescription>
-              Irreversible actions that affect your account
+              Removes your CVs, cover letters, and portfolio sites for good, with
+              any Premium time or CV unlocks you have left
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button variant="destructive" disabled>
-              Delete Account
-            </Button>
-            <p className="text-sm text-muted-foreground mt-2">
-              Contact support to delete your account
-            </p>
+            <RequestAccountDeletion email={session.user.email} />
           </CardContent>
         </Card>
       </div>

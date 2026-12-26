@@ -7,7 +7,7 @@ import { PostHogProvider as PHProvider } from "posthog-js/react";
 
 const POSTHOG_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 const POSTHOG_HOST =
-  process.env.NEXT_PUBLIC_POSTHOG_HOST ?? "https://app.posthog.com";
+  process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://app.posthog.com";
 
 export function PostHogProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
@@ -18,6 +18,9 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
       capture_pageview: true,
       capture_pageleave: true,
       person_profiles: "identified_only",
+      // The links to reset a password and to delete an account hold a token.
+      mask_personal_data_properties: true,
+      custom_personal_data_properties: ["token"],
     });
   }, []);
 

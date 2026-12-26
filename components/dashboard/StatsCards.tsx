@@ -1,9 +1,6 @@
 // components/dashboard/StatsCards.tsx
-"use client";
-
 import { Card, CardContent } from "@/components/ui/card";
 import { Icons } from "@/components/ui/icons";
-import { motion } from "framer-motion";
 
 interface StatsCardsProps {
   stats: {
@@ -53,32 +50,25 @@ export function StatsCards({ stats, userTier }: StatsCardsProps) {
 
   return (
     <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      {cards.map((card, index) => (
-        <motion.div
-          key={card.title}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: index * 0.1 }}
-        >
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-start justify-between">
-                <div className="space-y-2">
-                  <p className="text-sm font-medium text-muted-foreground">
-                    {card.title}
-                  </p>
-                  <p className="text-3xl font-bold">{card.value}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {card.description}
-                  </p>
-                </div>
-                <div className={`${card.bgColor} p-3 rounded-lg`}>
-                  <card.icon className={`h-5 w-5 ${card.color}`} />
-                </div>
+      {cards.map((card) => (
+        <Card key={card.title}>
+          <CardContent className="p-6">
+            <div className="flex items-start justify-between">
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-muted-foreground">
+                  {card.title}
+                </p>
+                <p className="text-3xl font-bold">{card.value}</p>
+                <p className="text-xs text-muted-foreground">
+                  {card.description}
+                </p>
               </div>
-            </CardContent>
-          </Card>
-        </motion.div>
+              <div className={`${card.bgColor} p-3 rounded-lg`}>
+                <card.icon className={`h-5 w-5 ${card.color}`} />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       ))}
     </div>
   );

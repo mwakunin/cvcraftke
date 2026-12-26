@@ -120,6 +120,7 @@ export function CVsList({ cvs: initialCVs }: CVsListProps) {
         <div className="relative flex-1 max-w-md">
           <Icons.search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
+            aria-label="Search CVs"
             placeholder="Search CVs..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -174,7 +175,11 @@ export function CVsList({ cvs: initialCVs }: CVsListProps) {
 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="sm">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={`More actions for ${cv.title}`}
+                    >
                       <Icons.moreVertical className="h-4 w-4" />
                     </Button>
                   </DropdownMenuTrigger>

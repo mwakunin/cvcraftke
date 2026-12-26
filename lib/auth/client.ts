@@ -29,6 +29,27 @@ export function useAuth() {
   };
 }
 
+/**
+ * For someone with the right password who never confirmed their address. The
+ * first link may have gone astray or run out, and nothing else sends another.
+ */
+async function sendNewVerificationLink(email: string) {
+  const { error } = await authClient.sendVerificationEmail({
+    email,
+    callbackURL: "/dashboard",
+  });
+  if (error) {
+    toast.error(
+      "Your email address isn't confirmed yet, and we couldn't send a new link. Try again in a few minutes."
+    );
+  } else {
+    toast.success(
+      "Your email address isn't confirmed yet. We've emailed you a new link: open it, then sign in.",
+      { duration: 15_000 }
+    );
+  }
+}
+
 // Sign in with email/password
 export async function signInWithEmail(email: string, password: string) {
   try {
@@ -38,6 +59,10 @@ export async function signInWithEmail(email: string, password: string) {
       callbackURL: "/dashboard",
     });
 
+    if (error?.code === "EMAIL_NOT_VERIFIED") {
+      await sendNewVerificationLink(email);
+      return { success: false, error };
+    }
     if (error) {
       toast.error(error.message || "Failed to sign in");
       return { success: false, error };

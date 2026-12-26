@@ -1,8 +1,6 @@
 // components/landing/HowItWorks.tsx
-"use client";
-
 import { Badge } from "@/components/ui/badge";
-import { motion } from "framer-motion";
+import { TEMPLATES } from "@/lib/templates";
 
 const steps = [
   {
@@ -15,19 +13,19 @@ const steps = [
     number: "02",
     title: "Choose a Template",
     description:
-      "Pick from 15+ professional templates. All are ATS-friendly and customizable.",
+      `Pick from ${TEMPLATES.length} templates and choose your colour. You can change both later.`,
   },
   {
     number: "03",
     title: "AI Enhancement",
     description:
-      "Let our AI transform your content into powerful, achievement-focused statements.",
+      "Let our AI suggest stronger wording. You choose what to keep, and can edit all of it.",
   },
   {
     number: "04",
     title: "Download & Apply",
     description:
-      "Export as PDF or DOCX. Generate cover letters and portfolio websites instantly.",
+      "Download your CV as a PDF, and write a cover letter for each job from the same details.",
   },
 ];
 
@@ -44,23 +42,19 @@ export function HowItWorks() {
             <span className="text-primary">4 Simple Steps</span>
           </h2>
           <p className="text-xl text-muted-foreground max-w-[800px] mx-auto">
-            From zero to job interview in less than 15 minutes
+            Start on your phone or your laptop, and finish whenever you like
           </p>
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
           {steps.map((step, index) => (
-            <motion.div
+            <div
               key={step.number}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: index * 0.1 }}
-              viewport={{ once: true }}
               className="relative"
             >
-              {/* Connector line */}
+              {/* From this circle's edge, across the gap, to the next one */}
               {index < steps.length - 1 && (
-                <div className="hidden lg:block absolute top-12 left-[60%] w-full h-0.5 bg-border" />
+                <div className="hidden lg:block absolute top-12 left-24 -right-8 h-0.5 bg-border" />
               )}
 
               <div className="relative space-y-4">
@@ -72,7 +66,7 @@ export function HowItWorks() {
                 <h3 className="text-xl font-semibold">{step.title}</h3>
                 <p className="text-muted-foreground">{step.description}</p>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>

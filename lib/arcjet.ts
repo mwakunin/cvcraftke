@@ -99,3 +99,11 @@ export const contactFormRateLimiter = tokenBucket({
   interval: 3_600,
   capacity: 5,
 });
+
+/** Forgotten passwords. The address in the form can be anybody's. */
+export const passwordResetRateLimiter = tokenBucket({
+  mode: "LIVE",
+  refillRate: 5,
+  interval: 3_600,
+  capacity: 5,
+});

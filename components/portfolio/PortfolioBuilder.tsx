@@ -405,7 +405,7 @@ export function PortfolioBuilder({
                     href={portfolioUrl(portfolio.subdomain)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-medium text-primary hover:underline"
+                    className="font-medium text-primary underline"
                   >
                     {portfolioAddress(portfolio.subdomain)}
                   </a>
