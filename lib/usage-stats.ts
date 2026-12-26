@@ -38,10 +38,12 @@ export async function getTotals(userId: string) {
 
 /** AI requests over a range, by period and by kind. */
 export async function getAiUsage(userId: string, range: TimeRange) {
+  // One moment for the query and the chart, or midnight can fall between them.
+  const now = new Date();
   const key = bucketKey(aiUsage.createdAt, range);
   const mine = and(
     eq(aiUsage.userId, userId),
-    gte(aiUsage.createdAt, rangeStart(range))
+    gte(aiUsage.createdAt, rangeStart(range, now))
   );
 
   const [byPeriod, byKind] = await Promise.all([
@@ -54,7 +56,7 @@ export async function getAiUsage(userId: string, range: TimeRange) {
       .orderBy(desc(count())),
   ]);
 
-  return { buckets: fillBuckets(byPeriod, range), byKind };
+  return { buckets: fillBuckets(byPeriod, range, now), byKind };
 }
 
 /** One portfolio's visits over a range, or null if it isn't this user's. */
@@ -69,10 +71,11 @@ export async function getPortfolioStats(
     .where(and(eq(portfolios.id, portfolioId), eq(portfolios.userId, userId)));
   if (!owned) return null;
 
+  const now = new Date();
   const key = bucketKey(portfolioAnalytics.createdAt, range);
   const inRange = and(
     eq(portfolioAnalytics.portfolioId, portfolioId),
-    gte(portfolioAnalytics.createdAt, rangeStart(range))
+    gte(portfolioAnalytics.createdAt, rangeStart(range, now))
   );
   const isView = eq(portfolioAnalytics.event, "view");
 
@@ -103,7 +106,7 @@ export async function getPortfolioStats(
     views: total("view"),
     downloads: total("resume_download"),
     messages: total("contact_form"),
-    buckets: fillBuckets(byPeriod, range),
+    buckets: fillBuckets(byPeriod, range, now),
     sources,
   };
 }
