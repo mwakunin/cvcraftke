@@ -134,6 +134,16 @@ test("signed-in pages", async ({ page }) => {
   await expect(page.getByLabel("Email")).toHaveValue(email);
   await page.getByLabel("Phone").fill("+254712345678");
   await page.getByLabel("Location").fill("Nairobi, Kenya");
+
+  // A box with a mistake in it stops the CV being saved, so it says which.
+  await page.getByLabel("Website").fill("example.com");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Save and exit" }).click();
+  const mistake = "Enter a full address, starting with https://";
+  await expect(page.getByText(`Website/Portfolio: ${mistake}`)).toBeVisible();
+  await expect(page.getByText(mistake, { exact: true })).toBeVisible();
+  await page.getByLabel("Website").fill("https://example.com");
+
   await page.getByRole("button", { name: "Save and exit" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "My CV" })).toBeVisible();
   await page.waitForURL(/\/dashboard\/cvs\/[0-9a-f-]{36}$/);

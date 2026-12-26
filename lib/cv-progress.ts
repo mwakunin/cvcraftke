@@ -15,51 +15,76 @@ export interface CvPart {
   advice: string;
 }
 
-const PARTS: (CvPart & { isDone: (cv: CvSource) => boolean })[] = [
+/** The boxes that may hold something wrong, by the names beside them. */
+const LABELS: Record<string, string> = {
+  fullName: "Full Name",
+  headline: "Your job",
+  email: "Email",
+  phone: "Phone",
+  location: "Location",
+  linkedIn: "LinkedIn",
+  website: "Website/Portfolio",
+  github: "GitHub",
+};
+
+/** A CV can't be saved until this is null. */
+function contactAdvice({ personalInfo }: CvSource): string | null {
+  const { error } = personalInfoSchema.safeParse(personalInfo ?? {});
+  if (!error) return null;
+
+  const { fullName, email, phone, location } = personalInfo ?? {};
+  if (![fullName, email, phone, location].every((value) => value?.trim())) {
+    return "Add your name, email, phone number, and location. You need these to save.";
+  }
+  const { path, message } = error.issues[0];
+  return `${LABELS[String(path[0])]}: ${message}`;
+}
+
+/** `advice` is null once the part is done. */
+const PARTS: (Omit<CvPart, "advice"> & {
+  advice: (cv: CvSource) => string | null;
+})[] = [
   {
     step: "personal",
     needs: "your contact details",
     action: "Add contact details",
-    advice:
-      "Add your name, email, phone number, and location. You need these to save.",
-    isDone: (cv) => personalInfoSchema.safeParse(cv.personalInfo).success,
+    advice: contactAdvice,
   },
   {
     step: "summary",
     needs: "a summary",
     action: "Write summary",
-    advice: "Write a professional summary",
-    isDone: (cv) => Boolean(cv.summary?.trim()),
+    advice: (cv) => (cv.summary?.trim() ? null : "Write a professional summary"),
   },
   {
     step: "experience",
     needs: "your work experience",
     action: "Add experience",
-    advice: "Add a job, an internship, or volunteer work",
-    isDone: (cv) => Boolean(cv.experience?.length),
+    advice: (cv) =>
+      cv.experience?.length ? null : "Add a job, an internship, or volunteer work",
   },
   {
     step: "education",
     needs: "your education",
     action: "Add education",
-    advice: "Add your education",
-    isDone: (cv) => Boolean(cv.education?.length),
+    advice: (cv) => (cv.education?.length ? null : "Add your education"),
   },
   {
     step: "skills",
     needs: "your skills",
     action: "Add skills",
-    advice: "Add at least 3 skills",
-    isDone: (cv) =>
-      (cv.skills?.technical?.length ?? 0) + (cv.skills?.soft?.length ?? 0) >= 3,
+    advice: (cv) =>
+      (cv.skills?.technical?.length ?? 0) + (cv.skills?.soft?.length ?? 0) >= 3
+        ? null
+        : "Add at least 3 skills",
   },
 ];
 
 export const PART_COUNT = PARTS.length;
 
-/** Without their checks: a function can't be sent to the browser. */
 export function missingParts(cv: CvSource): CvPart[] {
-  return PARTS.filter((part) => !part.isDone(cv)).map(
-    ({ step, needs, action, advice }) => ({ step, needs, action, advice })
-  );
+  return PARTS.flatMap((part) => {
+    const advice = part.advice(cv);
+    return advice ? [{ ...part, advice }] : [];
+  });
 }

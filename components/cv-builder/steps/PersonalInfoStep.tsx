@@ -1,7 +1,7 @@
 // components/cv-builder/steps/PersonalInfoStep.tsx
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { personalInfoSchema } from "@/lib/validations/cv";
@@ -34,6 +34,7 @@ export function PersonalInfoStep({ data, onChange }: PersonalInfoStepProps) {
   const {
     register,
     getValues,
+    trigger,
     formState: { errors },
   } = useForm<PersonalInfo>({
     // Nothing submits this form, so check each field as the person leaves it.
@@ -41,6 +42,13 @@ export function PersonalInfoStep({ data, onChange }: PersonalInfoStepProps) {
     resolver: zodResolver(personalInfoSchema),
     defaultValues,
   });
+
+  // Someone sent back here to put a box right needs to see which one. The empty
+  // ones can wait until they have been there.
+  useEffect(() => {
+    const names = Object.keys(EMPTY) as (keyof PersonalInfo)[];
+    void trigger(names.filter((name) => defaultValues[name]));
+  }, [defaultValues, trigger]);
 
   // Not watch() in an effect: it returns a new object every time, so the wizard
   // would redraw this step, which would update the wizard, without end.

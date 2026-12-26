@@ -281,6 +281,14 @@ plus Go-Live review), and a scheduler pointed at `POST /api/payments/reconcile`.
 - [x] **67. A message that was sent could be reported as not sent,** if counting it failed.
 - [x] **68. The website editor's preview needed a mouse to scroll,** and the text of "Saved" messages and
       of buttons on a blue website was too faint. A browser test covers the editor and the site now.
+- [x] **69. A password reset left other devices signed in for up to five minutes,** because each kept a
+      copy of its session.
+- [x] **70. A lost sign-up email locked the person out for good.** Nothing could send another. Signing in
+      with the right password does now.
+- [x] **71. A mistake in an optional link stopped a CV being saved,** with a message about the name and
+      phone number, which were fine. It names the box now.
+- [x] **72. PostHog would have been sent the token in a password reset or account deletion link.**
+- [x] **73. `pnpm db:seed` needed a `.env.local`,** so it failed on a server.
 
 ---
 

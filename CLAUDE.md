@@ -344,9 +344,14 @@ Account deletion goes through Better Auth's `deleteUser` with an emailed link. E
 owns is removed by foreign keys; `afterDelete` removes their picture from storage. A new table
 holding user data needs `ON DELETE CASCADE` to `users`.
 
-Change a user's own details with `auth.api.updateUser`, and pass its cookies on with `withCookies()`.
-Better Auth keeps a copy of the user in a cookie for five minutes, and that is what
-`session.user` reads. Writing to `users` directly saves, but the page goes on showing the old details.
+Change a user's own details with `auth.api.updateUser`. `auth.api.changePassword` starts a new session
+for this device, so pass its cookies on with `withCookies()`.
+
+Don't turn on Better Auth's `cookieCache`. Each device then keeps its own copy of the session, so one
+that a password reset has just signed out carries on, and a saved profile looks unsaved.
+
+Signing in with the right password and an unconfirmed address emails a new link. Better Auth hides a
+failed email at sign-up, so without that a person whose email was lost could never get in.
 
 ### Marketing copy
 

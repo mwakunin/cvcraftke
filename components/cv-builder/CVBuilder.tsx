@@ -17,7 +17,7 @@ import { toast } from "sonner";
 import type { CVFormData } from "@/lib/types/cv";
 import { FREE_TEMPLATE_ID } from "@/lib/plans";
 import { forgetStartDetails } from "@/lib/start-details";
-import { personalInfoSchema } from "@/lib/validations/cv";
+import { missingParts } from "@/lib/cv-progress";
 
 interface CVBuilderProps {
   userTier: string;
@@ -89,10 +89,9 @@ export function CVBuilder({
 
   const handleSave = async () => {
     // The one part a CV can't be saved without.
-    if (!personalInfoSchema.safeParse(cvData.personalInfo).success) {
-      toast.error(
-        "To save, add your name, email, phone number, and location first"
-      );
+    const [first] = missingParts(cvData);
+    if (first?.step === "personal") {
+      toast.error(first.advice);
       goTo(indexOf("personal"));
       return;
     }
