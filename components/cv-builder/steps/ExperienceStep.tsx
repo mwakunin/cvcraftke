@@ -327,9 +327,20 @@ export function ExperienceStep({ data, onChange }: ExperienceStepProps) {
                   onChange={(e) =>
                     handleUpdate(editingExperience.id, {
                       description: e.target.value,
+                      // Written from the old text, and a CV prints them in its
+                      // place, so keeping them would hide this edit.
+                      achievements: [],
+                      descriptionEnhanced: undefined,
                     })
                   }
                 />
+
+                {editingExperience.achievements.length > 0 && (
+                  <p className="mt-2 text-sm">
+                    Your CV shows the bullet points made from this text. Changing
+                    it removes them.
+                  </p>
+                )}
 
                 <p className="text-sm text-muted-foreground mt-2">
                   💡 Tip: Use action verbs (Led, Managed, Developed) and include numbers/metrics when possible.
