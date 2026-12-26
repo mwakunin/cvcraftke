@@ -559,7 +559,14 @@ function Preview({ children }: { children: ReactNode }) {
           ))}
         </div>
       </div>
-      <div className="h-[75vh] overflow-auto rounded-lg border bg-white xl:h-[calc(100%-3rem)]">
+      {/* Nothing in the preview can be focused, so the box itself is: that is how
+          it scrolls without a mouse. */}
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Your website"
+        className="h-[75vh] overflow-auto rounded-lg border bg-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none xl:h-[calc(100%-3rem)]"
+      >
         <div
           inert
           className={cn(

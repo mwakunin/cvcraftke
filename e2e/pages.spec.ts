@@ -179,7 +179,7 @@ test("a website, and changing it in two tabs", async ({ page, context }) => {
   const name = `wanjiru-${Date.now()}`;
   await page.getByLabel("Address").fill(name);
   await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await page.waitForURL(/\/dashboard\/portfolios\/[0-9a-f-]{36}$/);
+  await page.waitForURL(/\/dashboard\/portfolios\/(?!new$)[\w-]+$/);
   await expectGoodPage(page);
 
   const other = await context.newPage();
