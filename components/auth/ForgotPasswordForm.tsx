@@ -2,100 +2,66 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { forgotPasswordSchema, type ForgotPasswordInput } from "@/lib/validations/auth";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import Link from "next/link";
-import { Check, Loader2 } from "lucide-react";
+import { Field } from "@/components/auth/Field";
+import { Button } from "@/components/ui/button";
+import { messageOf, request } from "@/lib/request";
+import {
+  forgotPasswordSchema,
+  type ForgotPasswordInput,
+} from "@/lib/validations/auth";
 
 export function ForgotPasswordForm() {
-  const [isLoading, setIsLoading] = useState(false);
-  const [emailSent, setEmailSent] = useState(false);
-
+  const [sentTo, setSentTo] = useState("");
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<ForgotPasswordInput>({
     resolver: zodResolver(forgotPasswordSchema),
   });
 
   const onSubmit = async (data: ForgotPasswordInput) => {
-    setIsLoading(true);
-
     try {
-      const response = await fetch("/api/auth/forgot-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-
-      if (response.ok) {
-        setEmailSent(true);
-        toast.success("Password reset email sent! Check your inbox.");
-      } else {
-        const error = await response.json();
-        toast.error(error.message || "Failed to send reset email");
-      }
-    } catch {
-      toast.error("An unexpected error occurred");
-    } finally {
-      setIsLoading(false);
+      await request("/api/auth/forgot-password", { body: data });
+      setSentTo(data.email);
+    } catch (error) {
+      toast.error(messageOf(error));
     }
   };
 
-  if (emailSent) {
+  if (sentTo) {
+    // Never says whether the address has an account: anybody could ask.
     return (
-      <div className="text-center space-y-4">
-        <div className="mx-auto w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
-          <Check className="h-6 w-6 text-green-600" />
-        </div>
-        <h3 className="text-lg font-semibold">Check your email</h3>
-        <p className="text-sm text-muted-foreground">
-          We&apos;ve sent a password reset link to your email address.
+      <div role="status" className="flex flex-col gap-2">
+        <h2 className="heading-block">Check your email</h2>
+        <p>
+          If {sentTo} has an account, a link to choose a new password is on its
+          way. It can take a few minutes, and may be in your spam folder.
         </p>
-        <Link href="/login">
-          <Button variant="outline" className="w-full">
-            Back to Sign In
-          </Button>
-        </Link>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="email">Email</Label>
-        <Input
-          id="email"
-          type="email"
-          placeholder="john@example.com"
-          disabled={isLoading}
-          {...register("email")}
-        />
-        {errors.email && (
-          <p className="text-sm text-destructive">{errors.email.message}</p>
-        )}
-      </div>
-
-      <Button type="submit" className="w-full" disabled={isLoading}>
-        {isLoading && (
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-        )}
-        Send Reset Link
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      noValidate
+      className="flex flex-col gap-5"
+    >
+      <Field
+        id="email"
+        label="Email"
+        type="email"
+        autoComplete="email"
+        error={errors.email?.message}
+        {...register("email")}
+      />
+      <Button type="submit" size="lg" disabled={isSubmitting}>
+        {isSubmitting ? "Sending…" : "Email me a link"}
       </Button>
-
-      <p className="text-center text-sm text-muted-foreground">
-        Remember your password?{" "}
-        <Link href="/login" className="text-primary underline">
-          Sign in
-        </Link>
-      </p>
     </form>
   );
 }

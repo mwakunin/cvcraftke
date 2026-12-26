@@ -1,96 +1,60 @@
 // components/landing/Templates.tsx
 import Image from "next/image";
-import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { PRODUCTS, formatKes } from "@/lib/plans";
+import { SAMPLE_CV } from "@/lib/sample-cv";
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Icons } from "@/components/ui/icons";
-import { TEMPLATES, templatePreviewPath } from "@/lib/templates";
+  TEMPLATES,
+  TEMPLATE_COUNT,
+  templatePreviewPath,
+} from "@/lib/templates";
+import { capitalise } from "@/lib/utils";
 
+const person = `${SAMPLE_CV.personalInfo.fullName}, ${SAMPLE_CV.experience[0].position.toLowerCase()}`;
+
+/** Real downloads, drawn by `pnpm templates:preview`. Pressing one enlarges it. */
 export function Templates() {
   return (
-    <section id="templates" className="py-20 sm:py-32">
-      <div className="container">
-        <div className="text-center space-y-4 mb-16">
-          <Badge variant="secondary" className="w-fit mx-auto">
-            Templates
-          </Badge>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold">
-            {TEMPLATES.length} templates,{" "}
-            <span className="text-primary">in any colour</span>
-          </h2>
-          <p className="text-xl text-muted-foreground max-w-[800px] mx-auto">
-            These are real downloads, not mock-ups. Every one is saved as text
-            that applicant tracking systems can read.
-          </p>
-        </div>
-
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
-          {TEMPLATES.map((template) => (
-            <Card
-              key={template.id}
-              className="group hover:shadow-xl transition-all duration-300"
-            >
-              <CardContent className="p-4 space-y-4">
-                <Dialog>
-                  <DialogTrigger
-                    type="button"
-                    aria-label={`Enlarge the ${template.name} template`}
-                    className="relative block aspect-[1/1.414] w-full overflow-hidden rounded-lg border bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <Image
-                      src={templatePreviewPath(template.id)}
-                      alt=""
-                      fill
-                      sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
-                      className="object-cover"
-                    />
-
-                    {template.isPremium && (
-                      <Badge className="absolute top-2 right-2">
-                        <Icons.crown className="mr-1 h-3 w-3" />
-                        Premium
-                      </Badge>
-                    )}
-                  </DialogTrigger>
-                  <DialogContent className="max-h-[95vh] max-w-3xl overflow-y-auto">
-                    <DialogTitle>{template.name}</DialogTitle>
-                    <Image
-                      src={templatePreviewPath(template.id)}
-                      alt={`Sample CV in the ${template.name} template`}
-                      width={800}
-                      height={1132}
-                      className="h-auto w-full border"
-                    />
-                  </DialogContent>
-                </Dialog>
-
-                <div>
-                  <h3 className="font-semibold">{template.name}</h3>
-                  <p className="text-sm text-muted-foreground">
-                    {template.description}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        <div className="text-center mt-12">
-          <Button size="lg" asChild>
-            <Link href="/register">
-              Create your CV
-              <Icons.arrowRight className="ml-2 h-4 w-4" />
-            </Link>
-          </Button>
-        </div>
+    <section
+      id="designs"
+      className="flex flex-col gap-7 bg-muted py-[clamp(52px,7vw,92px)]"
+    >
+      <div className="page-width flex flex-col gap-3">
+        <h2 className="heading-section">
+          {capitalise(TEMPLATE_COUNT)} designs, in any colour.
+        </h2>
+        <p className="max-w-[46ch] text-muted-foreground">
+          Change the design whenever you like. Your words stay where they are.
+        </p>
       </div>
+
+      <ul
+        aria-label={`The ${TEMPLATE_COUNT} designs`}
+        className="page-width flex snap-x snap-proximity scroll-pl-5 gap-[18px] overflow-x-auto pt-1 pb-[22px] laptop:overflow-visible laptop:pb-0"
+      >
+        {TEMPLATES.map((template) => (
+          <li
+            key={template.id}
+            className="w-[212px] shrink-0 snap-start laptop:w-auto laptop:min-w-0 laptop:flex-1"
+          >
+            <a href={templatePreviewPath(template.id)} className="block">
+              <Image
+                src={templatePreviewPath(template.id)}
+                alt={`A CV for ${person}, in the ${template.name} design`}
+                width={800}
+                height={1131}
+                sizes="(min-width: 900px) 180px, 212px"
+                className="h-auto w-full bg-white shadow-sheet"
+              />
+            </a>
+            <p className="pt-3 leading-tight font-bold">{template.name}</p>
+            <p className="leading-tight text-muted-foreground">
+              {template.isPremium
+                ? `From KES ${formatKes(PRODUCTS.single_cv.amountKes)}`
+                : "Free"}
+            </p>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

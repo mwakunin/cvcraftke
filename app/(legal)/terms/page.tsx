@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function TermsPage() {
   return (
     <>
-      <h1 className="text-3xl font-bold">Terms of Service</h1>
+      <h1 className="heading-page">Terms of Service</h1>
       <p className="text-sm text-muted-foreground">
         Last updated: 16 August 2026
       </p>
@@ -22,14 +22,14 @@ export default function TermsPage() {
         agree to them. They are governed by the laws of Kenya.
       </p>
 
-      <h2 className="text-xl font-semibold pt-4">Your account</h2>
+      <h2 className="heading-block pt-5">Your account</h2>
       <p>
         You must be at least 18, give accurate details, and keep your password
         to yourself. You are responsible for what happens under your account.
         Tell us promptly if you think it has been compromised.
       </p>
 
-      <h2 className="text-xl font-semibold pt-4">Plans and payment</h2>
+      <h2 className="heading-block pt-5">Plans and payment</h2>
       <ul className="list-disc pl-6 space-y-1">
         <li>
           <strong>Free</strong> — one CV template, watermarked PDF downloads, and
@@ -62,7 +62,7 @@ export default function TermsPage() {
         for.
       </p>
 
-      <h2 className="text-xl font-semibold pt-4">Your content</h2>
+      <h2 className="heading-block pt-5">Your content</h2>
       <p>
         Your CVs and portfolios remain <strong>yours</strong>. You grant us only
         the permission needed to store them, render your PDFs, and — when you ask
@@ -75,7 +75,7 @@ export default function TermsPage() {
         qualifications.
       </p>
 
-      <h2 className="text-xl font-semibold pt-4">AI-generated content</h2>
+      <h2 className="heading-block pt-5">AI-generated content</h2>
       <p>
         AI suggestions, generated cover letters, and ATS scores are{" "}
         <strong>assistance, not fact</strong>. AI output can be wrong or
@@ -88,7 +88,7 @@ export default function TermsPage() {
         <strong>We do not guarantee interviews or employment outcomes.</strong>
       </p>
 
-      <h2 className="text-xl font-semibold pt-4">Acceptable use</h2>
+      <h2 className="heading-block pt-5">Acceptable use</h2>
       <p>
         Do not attempt to bypass plan limits or payment, scrape or resell the
         service, submit other people&apos;s data without their permission, or
@@ -96,28 +96,28 @@ export default function TermsPage() {
         and monitor for abuse and may suspend accounts that break these rules.
       </p>
 
-      <h2 className="text-xl font-semibold pt-4">Availability</h2>
+      <h2 className="heading-block pt-5">Availability</h2>
       <p>
         We aim to keep the service running but do not promise uninterrupted
         availability. Parts of it depend on third parties — Safaricom, AWS, our
         database and email providers — whose outages are outside our control.
       </p>
 
-      <h2 className="text-xl font-semibold pt-4">Liability</h2>
+      <h2 className="heading-block pt-5">Liability</h2>
       <p>
         To the extent the law allows, our total liability to you is limited to
         what you paid us in the 12 months before the claim. We are not liable for
         lost job opportunities, lost income, or indirect losses.
       </p>
 
-      <h2 className="text-xl font-semibold pt-4">Ending your account</h2>
+      <h2 className="heading-block pt-5">Ending your account</h2>
       <p>
         Close your account at any time from your settings. We may suspend or
         close an account that breaches these terms; where that happens without
         fault on your part, we refund any unused paid period.
       </p>
 
-      <h2 className="text-xl font-semibold pt-4">Changes</h2>
+      <h2 className="heading-block pt-5">Changes</h2>
       <p>
         We may update these terms and will post the new date above. Continuing to
         use CVCraft after a change means you accept it.

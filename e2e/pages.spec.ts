@@ -3,7 +3,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import { APP_URL } from "./settings";
-import { newAddress, PASSWORD, signIn, signUp, test } from "./test";
+import { NAME, newAddress, PASSWORD, signIn, signUp, test } from "./test";
 
 // The narrowest phone in common use.
 test.use({ viewport: { width: 360, height: 740 }, isMobile: true });
@@ -35,20 +35,17 @@ async function expectGoodPage(page: Page) {
 }
 
 test("public pages", async ({ page }) => {
-  for (const path of ["/", "/terms", "/register", "/login"]) {
+  for (const path of ["/", "/terms", "/register", "/login", "/forgot-password"]) {
     await page.goto(path);
     await expectGoodPage(page);
   }
 
-  // The header's links are behind a menu, and work from any page that has it.
+  // The header's links work from any page that has it.
   await page.goto("/terms");
-  await page.getByRole("button", { name: "Menu" }).click();
-  const menu = page.getByRole("navigation", { name: "Menu" });
-  await expectGoodPage(page);
-  await menu.getByRole("link", { name: "Pricing" }).click();
-  await page.waitForURL("**/#pricing");
-  await expect(menu).toBeHidden();
-  await expect(page.locator("#pricing")).toBeInViewport();
+  const links = page.getByRole("navigation", { name: "Main" });
+  await links.getByRole("link", { name: "Prices" }).click();
+  await page.waitForURL("**/#prices");
+  await expect(page.locator("#prices")).toBeInViewport();
 });
 
 test("the landing page as it is sent", async ({ page }) => {
@@ -117,7 +114,7 @@ test("signed-in pages", async ({ page }) => {
   await expect(
     page.getByRole("heading", { level: 2, name: "Personal Info" })
   ).toBeInViewport();
-  await page.getByLabel("Full Name").fill("Wanjiru Kamau");
+  await page.getByLabel("Full Name").fill(NAME);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Phone").fill("+254712345678");
   await page.getByLabel("Location").fill("Nairobi, Kenya");

@@ -1,81 +1,23 @@
 // components/landing/Features.tsx
-import { Icons } from "@/components/ui/icons";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { TEMPLATES } from "@/lib/templates";
 
-const features = [
-  {
-    icon: Icons.sparkles,
-    title: "AI Content Enhancement",
-    description:
-      "Transform basic descriptions into powerful achievements with our AI. Get 3 professional variations for every bullet point.",
-  },
-  {
-    icon: Icons.layout,
-    title: `${TEMPLATES.length} Templates`,
-    description:
-      "From traditional to modern, each in any colour. Every one is saved as real text that applicant tracking systems can read.",
-  },
-  {
-    icon: Icons.globe,
-    title: "Instant Portfolio Website",
-    description:
-      "Generate a beautiful portfolio website from your CV in one click. Share a single link instead of sending PDFs.",
-  },
-  {
-    icon: Icons.fileText,
-    title: "Smart Cover Letters",
-    description:
-      "Paste the advert and get a letter that answers it, written from your own CV. Edit it, then download it as a PDF.",
-  },
-  {
-    icon: Icons.target,
-    title: "ATS Optimization Scanner",
-    description:
-      "Get a score and specific tips on making your CV easier for applicant tracking systems to read.",
-  },
-  {
-    icon: Icons.download,
-    title: "Ready to Send",
-    description:
-      "Download a PDF that looks the same on every phone and computer. No watermark once you've paid.",
-  },
-];
-
+/** The two things besides a CV. */
 export function Features() {
   return (
-    <section id="features" className="py-20 sm:py-32">
-      <div className="container">
-        <div className="text-center space-y-4 mb-16">
-          <Badge variant="secondary" className="w-fit mx-auto">
-            Features
-          </Badge>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold">
-            Everything You Need to{" "}
-            <span className="text-primary">Stand Out</span>
-          </h2>
-          <p className="text-xl text-muted-foreground max-w-[800px] mx-auto">
-            Powerful tools designed specifically for the Kenyan job market
-          </p>
-        </div>
-
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {features.map((feature) => (
-            <Card
-              key={feature.title}
-              className="h-full border-2 hover:border-primary transition-colors"
-            >
-              <CardContent className="p-6 space-y-4">
-                <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <feature.icon className="h-6 w-6 text-primary" />
-                </div>
-                <h3 className="text-xl font-semibold">{feature.title}</h3>
-                <p className="text-muted-foreground">{feature.description}</p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+    <section className="page-width grid grid-cols-[repeat(auto-fit,minmax(min(340px,100%),1fr))] gap-x-18 gap-y-9 pb-[clamp(56px,8vw,104px)]">
+      <div className="flex flex-col gap-2">
+        <h2 className="heading-block">When they ask for a cover letter</h2>
+        <p className="max-w-[50ch] text-muted-foreground">
+          Name the job and the company, paste the advert if you have it, and get a
+          letter written from your CV. The date, greeting, and sign-off are done
+          for you.
+        </p>
+      </div>
+      <div className="flex flex-col gap-2">
+        <h2 className="heading-block">When you want a link to send</h2>
+        <p className="max-w-[50ch] text-muted-foreground">
+          Turn your CV into a website with its own address. People can write to
+          you from it, and your phone number and email stay off the page.
+        </p>
       </div>
     </section>
   );

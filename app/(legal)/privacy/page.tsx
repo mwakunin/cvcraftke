@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function PrivacyPolicyPage() {
   return (
     <>
-      <h1 className="text-3xl font-bold">Privacy Policy</h1>
+      <h1 className="heading-page">Privacy Policy</h1>
       <p className="text-sm text-muted-foreground">
         Last updated: 25 December 2026
       </p>
@@ -22,7 +22,7 @@ export default function PrivacyPolicyPage() {
         It is written to comply with Kenya&apos;s Data Protection Act, 2019.
       </p>
 
-      <h2 className="text-xl font-semibold pt-4">What we collect</h2>
+      <h2 className="heading-block pt-5">What we collect</h2>
       <ul className="list-disc pl-6 space-y-1">
         <li>
           <strong>Account details</strong> — name, email address, and a hashed
@@ -51,7 +51,7 @@ export default function PrivacyPolicyPage() {
         </li>
       </ul>
 
-      <h2 className="text-xl font-semibold pt-4">Why we hold it</h2>
+      <h2 className="heading-block pt-5">Why we hold it</h2>
       <p>
         To provide the service you asked for: storing your CVs, generating PDFs,
         running AI enhancements, taking payment, and telling you about your
@@ -63,7 +63,7 @@ export default function PrivacyPolicyPage() {
         of third parties.</strong>
       </p>
 
-      <h2 className="text-xl font-semibold pt-4">Who else processes it</h2>
+      <h2 className="heading-block pt-5">Who else processes it</h2>
       <ul className="list-disc pl-6 space-y-1">
         <li><strong>Neon</strong> — database hosting.</li>
         <li>
@@ -81,7 +81,7 @@ export default function PrivacyPolicyPage() {
         data-protection commitments for those transfers.
       </p>
 
-      <h2 className="text-xl font-semibold pt-4">Published portfolios</h2>
+      <h2 className="heading-block pt-5">Published portfolios</h2>
       <p>
         A portfolio you publish is <strong>public by design</strong> — anyone
         with the link can read it, and search engines may list it. The page
@@ -90,7 +90,7 @@ export default function PrivacyPolicyPage() {
         it. You can unpublish a portfolio at any time from your dashboard.
       </p>
 
-      <h2 className="text-xl font-semibold pt-4">How long we keep it</h2>
+      <h2 className="heading-block pt-5">How long we keep it</h2>
       <p>
         Account and CV data is kept while your account is open. You can delete
         your account yourself, from Settings. Your CVs, cover letters,
@@ -99,7 +99,7 @@ export default function PrivacyPolicyPage() {
         seven years, as tax law requires, but are no longer linked to an account.
       </p>
 
-      <h2 className="text-xl font-semibold pt-4">Your rights</h2>
+      <h2 className="heading-block pt-5">Your rights</h2>
       <p>
         Under the Data Protection Act, 2019 you may request a copy of your data,
         correct it, delete it, object to how it is processed, or withdraw
@@ -108,14 +108,14 @@ export default function PrivacyPolicyPage() {
         Protection Commissioner (odpc.go.ke).
       </p>
 
-      <h2 className="text-xl font-semibold pt-4">Security</h2>
+      <h2 className="heading-block pt-5">Security</h2>
       <p>
         Passwords are hashed, never stored in readable form. Traffic is encrypted
         in transit. Access to production data is limited to those who need it. No
         system is perfectly secure, so please use a strong, unique password.
       </p>
 
-      <h2 className="text-xl font-semibold pt-4">Cookies</h2>
+      <h2 className="heading-block pt-5">Cookies</h2>
       <p>
         We use cookies to keep you signed in and to measure usage. There is no
         third-party advertising on CVCraft. Blocking cookies will stop sign-in

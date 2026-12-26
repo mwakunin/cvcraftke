@@ -94,7 +94,7 @@ const text = {
 };
 
 const button = {
-  backgroundColor: "#1356ed",
+  backgroundColor: "#1f3ed8",
   borderRadius: "5px",
   color: "#fff",
   fontSize: "16px",
@@ -110,7 +110,7 @@ const buttonContainer = {
 };
 
 const link = {
-  color: "#1356ed",
+  color: "#1f3ed8",
   fontSize: "14px",
   textDecoration: "underline",
   padding: "0 40px",

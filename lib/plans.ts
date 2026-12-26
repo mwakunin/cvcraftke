@@ -62,7 +62,7 @@ export const PRODUCTS: {
     name: "Single CV",
     amountKes: 200,
     credits: 1,
-    description: "Unlock one CV — any template, no watermark, forever",
+    description: "One CV for good: any design, no watermark",
     accountReference: "CVCraftONE",
   },
   premium: {
@@ -73,7 +73,7 @@ export const PRODUCTS: {
     amountKes: 999,
     durationDays: 30,
     period: "month",
-    description: "For active job seekers",
+    description: "Everything, for 30 days",
     accountReference: "CVCraftPRM",
   },
   annual: {
@@ -84,7 +84,7 @@ export const PRODUCTS: {
     amountKes: 6999,
     durationDays: 365,
     period: "year",
-    description: "Best value - Save 42%",
+    description: "Everything, for 42% less than paying monthly",
     accountReference: "CVCraftANN",
   },
 };

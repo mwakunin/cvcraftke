@@ -1,35 +1,26 @@
 // app/page.tsx
-import { Metadata } from "next";
-import { Hero } from "@/components/landing/Hero";
-import { Features } from "@/components/landing/Features";
-import { HowItWorks } from "@/components/landing/HowItWorks";
-import { Templates } from "@/components/landing/Templates";
-import { Pricing } from "@/components/landing/Pricing";
 import { FAQ } from "@/components/landing/FAQ";
-import { CTA } from "@/components/landing/CTA";
+import { Features } from "@/components/landing/Features";
 import { Footer } from "@/components/landing/Footer";
+import { Hero } from "@/components/landing/Hero";
 import { Navigation } from "@/components/landing/Navigation";
-
-export const metadata: Metadata = {
-  title: "CVCraft Kenya - AI-Powered CV & Portfolio Builder",
-  description:
-    "Create professional, ATS-friendly CVs in minutes. AI-powered content enhancement, beautiful templates, and instant portfolio websites.",
-};
+import { Pricing } from "@/components/landing/Pricing";
+import { Templates } from "@/components/landing/Templates";
+import { Wording } from "@/components/landing/Wording";
 
 export default function LandingPage() {
   return (
-    <div className="flex min-h-screen flex-col">
+    <>
       <Navigation />
       <main>
         <Hero />
-        <Features />
-        <HowItWorks />
+        <Wording />
         <Templates />
         <Pricing />
+        <Features />
         <FAQ />
-        <CTA />
       </main>
       <Footer />
-    </div>
+    </>
   );
 }

@@ -30,6 +30,16 @@ interface PortfolioSiteProps {
   portfolioId?: string;
 }
 
+/** Tailwind's own. app/globals.css makes ours bigger, and this isn't our page. */
+const TEXT_SIZES = {
+  "--text-xs": "0.75rem",
+  "--text-xs--line-height": "calc(1 / 0.75)",
+  "--text-sm": "0.875rem",
+  "--text-sm--line-height": "calc(1.25 / 0.875)",
+  "--text-base": "1rem",
+  "--text-base--line-height": "1.5",
+};
+
 export function PortfolioSite({
   profile,
   settings,
@@ -42,9 +52,10 @@ export function PortfolioSite({
 
   return (
     <div
-      className="@container min-h-full bg-white text-[#1b2330] [overflow-wrap:anywhere] selection:bg-[var(--accent)] selection:text-[var(--on-accent)]"
+      className="@container min-h-full bg-white text-base text-[#1b2330] [overflow-wrap:anywhere] selection:bg-[var(--accent)] selection:text-[var(--on-accent)]"
       style={
         {
+          ...TEXT_SIZES,
           fontFamily: CV_FONTS[portfolioFont(settings.fontFamily)],
           colorScheme: "light",
           "--accent": accent,

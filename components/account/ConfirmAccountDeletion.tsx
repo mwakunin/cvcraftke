@@ -39,7 +39,7 @@ export function ConfirmAccountDeletion({ token }: { token: string }) {
   }
 
   return (
-    <div className="flex flex-wrap justify-center gap-3">
+    <div className="flex flex-wrap gap-3">
       <Button
         variant="destructive"
         onClick={handleDelete}

@@ -2,6 +2,7 @@ import { expect, test as base, type Page } from "@playwright/test";
 import { STAND_INS_URL } from "./settings";
 import type { Email } from "./stand-ins";
 
+export const NAME = "Wanjiru Kamau";
 export const PASSWORD = "Passw0rd!";
 
 /** An error in the browser fails a test even if the page still looks right. */
@@ -39,12 +40,15 @@ export async function emailedLink(page: Page, to: string, subject: RegExp) {
 
 export async function signUp(page: Page, email: string) {
   await page.goto("/register");
-  await page.getByLabel("Full Name").fill("Wanjiru Kamau");
+  await page.getByLabel("Your name").fill(NAME);
+  await finishSignUp(page, email);
+}
+
+/** From a sign-up page that already has their name on it. */
+export async function finishSignUp(page: Page, email: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
-  await page.getByLabel("Confirm Password").fill(PASSWORD);
-  await page.getByRole("checkbox").check();
-  await page.getByRole("button", { name: "Create Account" }).click();
+  await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
 
   await page.goto(await emailedLink(page, email, /verify/i));
@@ -53,7 +57,7 @@ export async function signUp(page: Page, email: string) {
 export async function signIn(page: Page, email: string, password: string) {
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.waitForURL("**/dashboard");
 }
