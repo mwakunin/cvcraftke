@@ -289,6 +289,8 @@ plus Go-Live review), and a scheduler pointed at `POST /api/payments/reconcile`.
       phone number, which were fine. It names the box now.
 - [x] **72. PostHog would have been sent the token in a password reset or account deletion link.**
 - [x] **73. `pnpm db:seed` needed a `.env.local`,** so it failed on a server.
+- [x] **74. The next person at a shared computer was shown the last one's name and job.** Signing up takes
+      them out of the tab now, and the copy waiting for the first CV is dropped after a week.
 
 ---
 

@@ -185,7 +185,9 @@ The look is in `app/globals.css`: colours, type sizes, and the `heading-page`, `
 
 The landing page, the sign-up page, and an empty dashboard show the same sheet with the same two
 lines to fill in. `lib/start-details.ts` carries what was typed to the first CV. It stays in the
-browser: never put it in a URL. It is forgotten once a CV is saved or the person signs out.
+browser: never put it in a URL. It is forgotten once a CV is saved, the person signs out or deletes
+their account, or a week has passed. Signing up by email takes it out of the tab, because at a cyber
+café the same tab serves the next customer.
 
 The job goes in `personalInfo.headline`, and falls back to the latest position. It may be a job they
 only want, so the cover letter prompt doesn't get it.
