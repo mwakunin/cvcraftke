@@ -7,6 +7,7 @@ import {
   NAME,
   newAddress,
   PASSWORD,
+  sendSignUp,
   signIn,
   signUp,
   test,
@@ -23,6 +24,12 @@ test("start a CV, sign up, finish it, and download it", async ({ page }) => {
   await jobLine.fill(job);
   await page.getByRole("link", { name: "Start my CV" }).first().click();
   await page.waitForURL("**/register");
+  await expect(nameLine).toHaveValue(NAME);
+  await expect(jobLine).toHaveValue(job);
+
+  // An address with a mistake in it doesn't cost them what they have typed.
+  await sendSignUp(page, `mistyped.${email}`);
+  await page.getByRole("link", { name: "sign up again" }).click();
   await expect(nameLine).toHaveValue(NAME);
   await expect(jobLine).toHaveValue(job);
   await finishSignUp(page, email);

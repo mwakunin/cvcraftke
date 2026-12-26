@@ -46,12 +46,15 @@ export async function signUp(page: Page, email: string) {
 
 /** From a sign-up page that already has their name on it. */
 export async function finishSignUp(page: Page, email: string) {
+  await sendSignUp(page, email);
+  await page.goto(await emailedLink(page, email, /verify/i));
+}
+
+export async function sendSignUp(page: Page, email: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
-
-  await page.goto(await emailedLink(page, email, /verify/i));
 }
 
 export async function signIn(page: Page, email: string, password: string) {

@@ -123,6 +123,11 @@ export default function PrivacyPolicyPage() {
         third-party advertising on CVCraft. Blocking cookies will stop sign-in
         from working.
       </p>
+      <p>
+        The name and job you type before you have an account stay in your own
+        browser. They are removed once they are on a CV, or when you sign out,
+        and we stop using them a week after you sign up.
+      </p>
     </>
   );
 }
