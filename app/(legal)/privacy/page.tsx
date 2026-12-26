@@ -43,9 +43,11 @@ export default function PrivacyPolicyPage() {
           error reports when something breaks.
         </li>
         <li>
-          <strong>Portfolio visitor data</strong> — if you publish a portfolio,
-          we record view counts, referrers, IP address, and user agent for its
-          analytics.
+          <strong>Portfolio visits</strong> — if you publish a portfolio, we
+          count its views, CV downloads, and messages, and note which website a
+          visitor came from. We don&apos;t store visitors&apos; IP addresses or
+          browser details. Messages sent through your contact form are emailed
+          to you and not kept by us.
         </li>
       </ul>
 
@@ -81,10 +83,11 @@ export default function PrivacyPolicyPage() {
 
       <h2 className="text-xl font-semibold pt-4">Published portfolios</h2>
       <p>
-        A portfolio you publish is <strong>public by design</strong> — anything
-        on it, including your contact details, can be read by anyone with the
-        link and may be indexed by search engines. Unpublish it at any time from
-        your dashboard.
+        A portfolio you publish is <strong>public by design</strong> — anyone
+        with the link can read it, and search engines may list it. The page
+        itself leaves out your email address and phone number, but if you offer
+        your CV as a download, whatever contact details are on that CV go with
+        it. You can unpublish a portfolio at any time from your dashboard.
       </p>
 
       <h2 className="text-xl font-semibold pt-4">How long we keep it</h2>

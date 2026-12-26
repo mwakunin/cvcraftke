@@ -1,4 +1,13 @@
 // lib/ai/prompts.ts
+import type { CoverLetterTone } from "@/lib/cover-letter";
+
+const TONE_GUIDANCE: Record<CoverLetterTone, string> = {
+  professional: "formal but friendly, in plain business English.",
+  enthusiastic: "warm and energetic, with real interest in the work.",
+  creative: "distinctive, with some personality, while staying professional.",
+  formal: "traditional and reserved.",
+};
+
 export const CV_PROMPTS = {
   enhanceSummary: (summary: string, role?: string) => `
 You are an expert CV writer specializing in professional summaries. Your task is to enhance the following professional summary to make it more impactful, achievement-focused, and ATS-friendly.
@@ -83,80 +92,46 @@ Return ONLY a valid JSON object in this exact format:
 Do not include any other text, explanations, or markdown formatting.
 `,
 
-  generateCoverLetter: (data: {
+  /** Only the paragraphs. lib/cover-letter.ts adds everything around them. */
+  coverLetterBody: (data: {
     jobTitle: string;
     companyName: string;
-    jobDescription?: string;
-    hiringManagerName?: string;
-    tone: string;
-    cvSummary?: string;
-    experience?: string;
-    skills?: string[];
+    jobDescription: string | null;
+    tone: CoverLetterTone;
+    /** The CV as plain text, or null when none was chosen. */
+    background: string | null;
   }) => `
-You are an expert cover letter writer. Create a compelling, personalized cover letter for the following job application.
+Write the body of a cover letter for a job application in Kenya.
 
-Job Details:
-- Position: ${data.jobTitle}
-- Company: ${data.companyName}
-${data.hiringManagerName ? `- Hiring Manager: ${data.hiringManagerName}` : ""}
+Position: ${data.jobTitle}
+Company: ${data.companyName}
 
-${data.jobDescription ? `Job Description:\n${data.jobDescription}\n` : ""}
+${
+  data.jobDescription
+    ? `<job_description>\n${data.jobDescription}\n</job_description>`
+    : "No job description was given. Don't guess at what it might have said."
+}
 
-Candidate Background:
-${data.cvSummary ? `Summary: ${data.cvSummary}` : ""}
-${data.experience ? `Experience: ${data.experience}` : ""}
-${data.skills ? `Skills: ${data.skills.join(", ")}` : ""}
+${
+  data.background
+    ? `<cv>\n${data.background}\n</cv>`
+    : "The candidate gave no CV. Where the letter needs a fact about them, leave a gap in square brackets for them to fill in, such as [your most relevant achievement]."
+}
 
-Tone: ${data.tone}
+Tone: ${TONE_GUIDANCE[data.tone]}
 
-Requirements:
-1. Structure:
-   - Opening: Compelling hook that shows enthusiasm and explains why you're writing
-   - Body (2-3 paragraphs):
-     * Connect your experience to the job requirements
-     * Highlight 2-3 specific achievements relevant to the role
-     * Show knowledge of the company and why you want to work there
-   - Closing: Strong call to action, express enthusiasm
+What to write:
+- Three or four short paragraphs, 250 to 330 words in all.
+- Open with the role and the strongest reason this candidate suits it.
+- Then take two or three things from the CV and connect each to something the job needs.
+- Close by asking for an interview.
 
-2. Style Guidelines:
-   ${
-     data.tone === "professional"
-       ? "- Traditional business writing\n   - Formal but friendly\n   - Conservative language"
-       : ""
-   }
-   ${
-     data.tone === "enthusiastic"
-       ? "- High energy and passion\n   - Show genuine excitement\n   - Warm and personable"
-       : ""
-   }
-   ${
-     data.tone === "creative"
-       ? "- Unique and memorable\n   - Show personality\n   - Stand out from the crowd"
-       : ""
-   }
-   ${
-     data.tone === "formal"
-       ? "- Very traditional\n   - Extremely professional\n   - Conservative approach"
-       : ""
-   }
+Rules:
+- Use only facts from the CV and the job description. Never invent an employer, qualification, figure, or achievement, or anything about the company. If the job asks for something the CV doesn't show, leave it out rather than claim it.
+- Don't copy sentences from the CV, and avoid stock phrases such as "I am a hard worker".
+- Use British spelling.
 
-3. Key Elements:
-   - Make it personal and specific to THIS company and role
-   - Use keywords from the job description naturally
-   - Demonstrate knowledge of the company
-   - Be confident but not arrogant
-   - Show how you can solve their problems
-   - Keep it to 300-350 words
-   - Use proper business letter format
-
-4. Avoid:
-   - Generic phrases ("I'm a hard worker")
-   - Repeating your CV word-for-word
-   - Focusing on what you want instead of what you offer
-   - Typos and grammatical errors
-   - Being too humble or too boastful
-
-Return ONLY the cover letter text. Start with the date and recipient's address. Use proper business letter formatting. Do not include any JSON, markdown, or explanations.
+Return only the paragraphs, separated by blank lines. The address, date, greeting, subject line, sign-off, and name are added separately, so leave them out. No markdown and no commentary.
 `,
 };
 

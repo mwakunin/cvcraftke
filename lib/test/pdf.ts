@@ -6,8 +6,7 @@ import { SAMPLE_CV } from "@/lib/sample-cv";
 /** Line breaks and column gaps are layout, so compare without white space. */
 export const squash = (text: string) => text.replace(/\s+/g, "").toLowerCase();
 
-export async function draw(cv: CvSource, watermark?: string) {
-  const pdf = await generateCVPDF(cv, { watermark });
+export async function read(pdf: Uint8Array) {
   const { items } = await extractTextItems(new Uint8Array(pdf));
   const pages = items.map((page) => page.filter((item) => item.str.trim()));
   return {
@@ -15,6 +14,9 @@ export async function draw(cv: CvSource, watermark?: string) {
     text: squash(pages.flatMap((page) => page.map((i) => i.str)).join("")),
   };
 }
+
+export const draw = async (cv: CvSource, watermark?: string) =>
+  read(await generateCVPDF(cv, { watermark }));
 
 /** Everything the CV says, one string per piece. */
 export function contentOf(cv: CvSource): string[] {

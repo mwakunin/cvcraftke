@@ -5,6 +5,12 @@ const envSchema = z.object({
   // App
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   NEXT_PUBLIC_APP_URL: z.string().url(),
+  // Host only, e.g. "cvcraft.me". See lib/portfolio-url.ts.
+  NEXT_PUBLIC_PORTFOLIO_DOMAIN: z
+    .string()
+    .regex(/^[a-z0-9.-]+(:\d+)?$/i, "Host only, without https:// or a path")
+    .optional()
+    .or(z.literal("")),
 
   // Database
   DATABASE_URL: z.string().url(),

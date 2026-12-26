@@ -7,7 +7,7 @@ import { headers } from "next/headers";
 import { CVBuilder } from "@/components/cv-builder/CVBuilder";
 
 export const metadata: Metadata = {
-  title: "Create New CV | CVCraft",
+  title: "Create New CV",
 };
 
 export default async function NewCVPage() {

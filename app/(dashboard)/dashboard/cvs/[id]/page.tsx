@@ -18,7 +18,7 @@ import { UnlockCvButton } from "@/components/cv/UnlockCvButton";
 import { countUnspentCvCredits } from "@/lib/subscription";
 
 export const metadata: Metadata = {
-  title: "CV | CVCraft",
+  title: "CV",
 };
 
 export default async function CVDetailPage({

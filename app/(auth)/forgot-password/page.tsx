@@ -5,7 +5,7 @@ import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
 import { ChevronLeft } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Forgot Password | CVCraft",
+  title: "Forgot Password",
   description: "Reset your CVCraft password",
 };
 

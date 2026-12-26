@@ -11,7 +11,7 @@ import { CVBuilder } from "@/components/cv-builder/CVBuilder";
 import type { CVFormData } from "@/lib/types/cv";
 
 export const metadata: Metadata = {
-  title: "Edit CV | CVCraft",
+  title: "Edit CV",
 };
 
 export default async function EditCVPage({

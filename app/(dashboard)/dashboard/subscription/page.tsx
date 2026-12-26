@@ -11,7 +11,7 @@ import { UpgradeForm } from "@/components/subscription/UpgradeForm";
 import { Card, CardContent } from "@/components/ui/card";
 
 export const metadata: Metadata = {
-  title: "Subscription | CVCraft",
+  title: "Subscription",
 };
 
 interface SubscriptionPageProps {

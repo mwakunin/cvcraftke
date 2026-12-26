@@ -1,13 +1,16 @@
 // components/cover-letter/CoverLetterForm.tsx
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Card, CardContent } from "@/components/ui/card";
+import { toast } from "sonner";
+import { AILoadingAnimation } from "@/components/ui/AILoadingAnimation";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -15,339 +18,208 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Icons } from "@/components/ui/icons";
-import { Badge } from "@/components/ui/badge";
-import { toast } from "sonner";
-import { AILoadingAnimation } from "@/components/ui/AILoadingAnimation";
-import type { CoverLetterFormData } from "@/lib/types/cover-letter";
+import { Textarea } from "@/components/ui/textarea";
+import { COVER_LETTER_TONES, type CoverLetterTone } from "@/lib/cover-letter";
+import { messageOf, request, RequestError } from "@/lib/request";
+import type { NewCoverLetter } from "@/lib/validations/cover-letter";
+
+/** Radix's Select doesn't allow an empty value. */
+const NO_CV = "none";
 
 interface CoverLetterFormProps {
-  userId: string;
-  userCVs: Array<{ id: string; title: string }>;
-  userTier: string;
+  cvs: { id: string; title: string }[];
+  isPaid: boolean;
+  /** Another letter's details, to write a different version of it. */
+  initial?: Partial<NewCoverLetter>;
 }
 
-export function CoverLetterForm({
-  userId,
-  userCVs,
-  userTier,
-}: CoverLetterFormProps) {
+export function CoverLetterForm({ cvs, isPaid, initial }: CoverLetterFormProps) {
   const router = useRouter();
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [generatedContent, setGeneratedContent] = useState<string | null>(null);
-  const [formData, setFormData] = useState<CoverLetterFormData>({
-    cvId: userCVs[0]?.id || "",
+  const [isWriting, setIsWriting] = useState(false);
+  const [form, setForm] = useState<NewCoverLetter>({
+    cvId: cvs[0]?.id ?? null,
     jobTitle: "",
     companyName: "",
-    jobDescription: "",
     hiringManagerName: "",
+    jobDescription: "",
     tone: "professional",
     includeContactInfo: true,
+    ...initial,
   });
+  const set = (changes: Partial<NewCoverLetter>) =>
+    setForm((current) => ({ ...current, ...changes }));
 
-  const handleGenerate = async () => {
-    if (!formData.jobTitle || !formData.companyName) {
-      toast.error("Please fill in required fields");
-      return;
-    }
-
-    setIsGenerating(true);
-    setGeneratedContent(null);
-
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    setIsWriting(true);
     try {
-      const response = await fetch("/api/ai/generate-cover-letter", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...formData,
-          userId,
-        }),
+      const { id } = await request<{ id: string }>("/api/cover-letter", {
+        body: form,
       });
-
-      if (response.ok) {
-        const { content } = await response.json();
-        setGeneratedContent(content);
-        toast.success("Cover letter generated!");
-      } else {
-        const error = await response.json();
-        toast.error(error.message || "Failed to generate cover letter");
-      }
-    } catch {
-      toast.error("An error occurred");
-    } finally {
-      setIsGenerating(false);
+      router.push(`/dashboard/cover-letters/${id}`);
+    } catch (error) {
+      const canUpgrade = error instanceof RequestError && error.status === 403;
+      toast.error(
+        messageOf(error),
+        canUpgrade
+          ? {
+              action: {
+                label: "See plans",
+                onClick: () => router.push("/dashboard/subscription"),
+              },
+            }
+          : undefined
+      );
+      setIsWriting(false);
     }
   };
 
-  const handleSave = async () => {
-    if (!generatedContent) return;
-
-    try {
-      const response = await fetch("/api/cover-letter", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...formData,
-          content: generatedContent,
-          userId,
-        }),
-      });
-
-      if (response.ok) {
-        const { id } = await response.json();
-        toast.success("Cover letter saved!");
-        router.push(`/dashboard/cover-letters/${id}`);
-      } else {
-        toast.error("Failed to save cover letter");
-      }
-    } catch {
-      toast.error("An error occurred");
-    }
-  };
-
-  const handleRegenerate = () => {
-    setGeneratedContent(null);
-    handleGenerate();
-  };
+  if (isWriting) {
+    return (
+      <Card>
+        <CardContent className="p-8" role="status">
+          <AILoadingAnimation message="Writing your letter. This can take half a minute." />
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
-    <div className="space-y-6">
-      {/* Form */}
-      <Card>
-        <CardContent className="p-6 space-y-6">
-          {/* Select CV (optional) */}
-          {userCVs.length > 0 && (
-            <div>
-              <Label htmlFor="cvId">
-                Based on CV (Optional)
-              </Label>
+    <Card>
+      <CardContent className="p-6">
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="grid gap-6 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="jobTitle">Job title</Label>
+              <Input
+                id="jobTitle"
+                required
+                maxLength={120}
+                placeholder="Senior Accountant"
+                value={form.jobTitle}
+                onChange={(e) => set({ jobTitle: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="companyName">Company</Label>
+              <Input
+                id="companyName"
+                required
+                maxLength={120}
+                placeholder="Safaricom PLC"
+                value={form.companyName}
+                onChange={(e) => set({ companyName: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="jobDescription">Job description (optional)</Label>
+            <Textarea
+              id="jobDescription"
+              rows={8}
+              maxLength={10_000}
+              placeholder="Paste the advert here"
+              value={form.jobDescription ?? ""}
+              onChange={(e) => set({ jobDescription: e.target.value })}
+            />
+            <p className="text-sm text-muted-foreground">
+              With the advert, the letter can answer what the employer asked for.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="hiringManagerName">
+              Who will read it (optional)
+            </Label>
+            <Input
+              id="hiringManagerName"
+              maxLength={120}
+              placeholder="Ms Achieng"
+              value={form.hiringManagerName ?? ""}
+              onChange={(e) => set({ hiringManagerName: e.target.value })}
+            />
+          </div>
+
+          <div className="grid gap-6 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="cvId">Your CV</Label>
               <Select
-                value={formData.cvId}
+                value={form.cvId ?? NO_CV}
                 onValueChange={(value) =>
-                  setFormData({ ...formData, cvId: value })
+                  set({ cvId: value === NO_CV ? null : value })
                 }
               >
-                <SelectTrigger id="cvId">
-                  <SelectValue placeholder="Select a CV" />
+                <SelectTrigger id="cvId" className="w-full">
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">None</SelectItem>
-                  {userCVs.map((cv) => (
+                  {cvs.map((cv) => (
                     <SelectItem key={cv.id} value={cv.id}>
                       {cv.title}
                     </SelectItem>
                   ))}
+                  <SelectItem value={NO_CV}>Don&apos;t use a CV</SelectItem>
                 </SelectContent>
               </Select>
-              <p className="text-sm text-muted-foreground mt-2">
-                We&apos;ll use details from your CV to personalize the letter
-              </p>
             </div>
+            <div className="space-y-2">
+              <Label htmlFor="tone">Tone</Label>
+              <Select
+                value={form.tone}
+                onValueChange={(tone) => set({ tone: tone as CoverLetterTone })}
+              >
+                <SelectTrigger id="tone" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {COVER_LETTER_TONES.map(({ id, label, hint }) => (
+                    <SelectItem key={id} value={id}>
+                      {label}: {hint.toLowerCase()}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {form.cvId ? (
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="includeContactInfo"
+                checked={form.includeContactInfo}
+                onCheckedChange={(checked) =>
+                  set({ includeContactInfo: checked === true })
+                }
+              />
+              <Label htmlFor="includeContactInfo" className="font-normal">
+                Put my contact details at the top
+              </Label>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Without a CV, the letter will have gaps in [square brackets] for
+              you to fill in.
+            </p>
           )}
 
-          {/* Job Title */}
-          <div>
-            <Label htmlFor="jobTitle">
-              Job Title <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="jobTitle"
-              placeholder="e.g., Senior Software Engineer"
-              value={formData.jobTitle}
-              onChange={(e) =>
-                setFormData({ ...formData, jobTitle: e.target.value })
-              }
-            />
-          </div>
-
-          {/* Company Name */}
-          <div>
-            <Label htmlFor="companyName">
-              Company Name <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="companyName"
-              placeholder="e.g., Safaricom PLC"
-              value={formData.companyName}
-              onChange={(e) =>
-                setFormData({ ...formData, companyName: e.target.value })
-              }
-            />
-          </div>
-
-          {/* Hiring Manager Name */}
-          <div>
-            <Label htmlFor="hiringManagerName">Hiring Manager Name (Optional)</Label>
-            <Input
-              id="hiringManagerName"
-              placeholder="e.g., Jane Doe"
-              value={formData.hiringManagerName}
-              onChange={(e) =>
-                setFormData({ ...formData, hiringManagerName: e.target.value })
-              }
-            />
-          </div>
-
-          {/* Job Description */}
-          <div>
-            <Label htmlFor="jobDescription">Job Description (Optional)</Label>
-            <Textarea
-              id="jobDescription"
-              placeholder="Paste the job description here for a more tailored cover letter..."
-              rows={8}
-              value={formData.jobDescription}
-              onChange={(e) =>
-                setFormData({ ...formData, jobDescription: e.target.value })
-              }
-            />
-            <p className="text-sm text-muted-foreground mt-2">
-              💡 Adding the job description helps create a more targeted letter
-            </p>
-          </div>
-
-          {/* Tone */}
-          <div>
-            <Label htmlFor="tone">Tone</Label>
-            <Select
-              value={formData.tone}
-              onValueChange={(value) =>
-                setFormData({
-                  ...formData,
-                  tone: value as CoverLetterFormData["tone"],
-                })
-              }
-            >
-              <SelectTrigger id="tone">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="professional">
-                  Professional - Traditional and formal
-                </SelectItem>
-                <SelectItem value="enthusiastic">
-                  Enthusiastic - Energetic and passionate
-                </SelectItem>
-                <SelectItem value="creative">
-                  Creative - Unique and memorable
-                </SelectItem>
-                <SelectItem value="formal">
-                  Formal - Very traditional and conservative
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Include Contact Info */}
-          <div className="flex items-center space-x-2">
-            <Checkbox
-              id="includeContactInfo"
-              checked={formData.includeContactInfo}
-              onCheckedChange={(checked) =>
-                setFormData({
-                  ...formData,
-                  includeContactInfo: checked === true,
-                })
-              }
-            />
-            <label
-              htmlFor="includeContactInfo"
-              className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-            >
-              Include my contact information from CV
-            </label>
-          </div>
-
-          {/* Generate button */}
-          <Button
-            onClick={handleGenerate}
-            disabled={isGenerating || !formData.jobTitle || !formData.companyName}
-            className="w-full"
-            size="lg"
-          >
-            {isGenerating ? (
-              <>
-                <Icons.spinner className="mr-2 h-4 w-4 animate-spin" />
-                Generating...
-              </>
-            ) : (
-              <>
-                <Icons.sparkles className="mr-2 h-4 w-4" />
-                Generate Cover Letter
-              </>
-            )}
+          <Button type="submit" size="lg" className="w-full">
+            Write my letter
           </Button>
 
-          {userTier === "free" && (
-            <div className="p-3 bg-muted rounded-lg">
-              <p className="text-sm text-muted-foreground">
-                <Icons.info className="inline h-4 w-4 mr-1" />
-                Free plan: 1 cover letter per week.{" "}
-                <a
-                  href="/dashboard/subscription"
-                  className="text-primary hover:underline"
-                >
-                  Upgrade for unlimited
-                </a>
-              </p>
-            </div>
+          {!isPaid && (
+            <p className="text-sm text-muted-foreground">
+              The free plan includes 1 cover letter a week.{" "}
+              <Link
+                href="/dashboard/subscription"
+                className="text-primary underline-offset-4 hover:underline"
+              >
+                Upgrade for unlimited letters
+              </Link>
+            </p>
           )}
-        </CardContent>
-      </Card>
-
-      {/* Loading State */}
-      {isGenerating && (
-        <Card>
-          <CardContent className="p-8">
-            <AILoadingAnimation message="Crafting your personalized cover letter..." />
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Generated Content */}
-      {generatedContent && (
-        <Card className="border-primary">
-          <CardContent className="p-6 space-y-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Badge variant="secondary">
-                  <Icons.check className="mr-1 h-3 w-3" />
-                  Generated
-                </Badge>
-                <Badge variant="outline">{formData.tone}</Badge>
-              </div>
-
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={handleRegenerate}>
-                  <Icons.refresh className="mr-2 h-4 w-4" />
-                  Regenerate
-                </Button>
-                <Button size="sm" onClick={handleSave}>
-                  <Icons.save className="mr-2 h-4 w-4" />
-                  Save
-                </Button>
-              </div>
-            </div>
-
-            <div className="prose prose-sm max-w-none">
-              <div className="whitespace-pre-wrap text-sm leading-relaxed bg-muted/50 p-6 rounded-lg">
-                {generatedContent}
-              </div>
-            </div>
-
-            <div className="flex gap-2 pt-4 border-t">
-              <Button variant="outline" className="flex-1">
-                <Icons.copy className="mr-2 h-4 w-4" />
-                Copy to Clipboard
-              </Button>
-              <Button variant="outline" className="flex-1">
-                <Icons.download className="mr-2 h-4 w-4" />
-                Download PDF
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-    </div>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

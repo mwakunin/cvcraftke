@@ -1,19 +1,21 @@
 // app/api/portfolio/[id]/contact/route.ts
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { portfolios, portfolioAnalytics, cvs, users } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
-import { sendEmail } from "@/lib/email/resend";
-import { ContactFormEmail } from "@/lib/email/templates/contact-form";
-import { aj, contactFormRateLimiter } from "@/lib/arcjet";
-import { z } from "zod";
+import { portfolios, users } from "@/lib/db/schema";
+import {
+  Errors,
+  handleApiError,
+  successResponse,
+  validateBody,
+} from "@/lib/api-error";
+import { contactFormRateLimiter, publicAj } from "@/lib/arcjet";
+import { EmailNotifications } from "@/lib/email/notifications";
+import { countEvent } from "@/lib/portfolio-access";
+import { portfolioUrl } from "@/lib/portfolio-url";
+import { contactMessageSchema } from "@/lib/validations/portfolio";
 
-const contactSchema = z.object({
-  name: z.string().min(1).max(100),
-  email: z.string().email(),
-  message: z.string().min(1).max(5000),
-});
-
+/** Email a visitor's message to the portfolio's owner. */
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -21,75 +23,49 @@ export async function POST(
   try {
     const { id } = await params;
 
-    // Unauthenticated endpoint that sends email — without a limit this is an
-    // open spam relay pointed at the portfolio owner's inbox.
-    const decision = await aj
+    // Anyone can call this and it sends email — without a limit it is an open
+    // spam relay pointed at the owner's inbox.
+    const decision = await publicAj
       .withRule(contactFormRateLimiter)
-      .protect(req, { userId: id, requested: 1 });
+      .protect(req, { requested: 1 });
+    if (decision.isDenied()) throw Errors.TooManyRequests();
 
-    if (decision.isDenied()) {
-      return NextResponse.json(
-        { error: "Too many messages. Please try again later." },
-        { status: 429 }
-      );
-    }
+    const { name, email, message } = await validateBody(
+      req,
+      contactMessageSchema
+    );
 
-    const parsed = contactSchema.safeParse(await req.json());
-
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: "Invalid contact details", details: parsed.error.issues },
-        { status: 400 }
-      );
-    }
-
-    const { name, email, message } = parsed.data;
-
-    // Get portfolio and owner
     const [portfolio] = await db
       .select({
-        portfolio: portfolios,
-        cv: cvs,
-        owner: users,
+        subdomain: portfolios.subdomain,
+        ownerName: users.name,
+        ownerEmail: users.email,
       })
       .from(portfolios)
-      .innerJoin(cvs, eq(cvs.id, portfolios.cvId))
       .innerJoin(users, eq(users.id, portfolios.userId))
-      .where(eq(portfolios.id, id));
-
-    if (!portfolio) {
-      return NextResponse.json(
-        { error: "Portfolio not found" },
-        { status: 404 }
+      .where(
+        and(
+          eq(portfolios.id, id),
+          eq(portfolios.isPublished, true),
+          eq(portfolios.showContactForm, true)
+        )
       );
-    }
+    if (!portfolio) throw Errors.NotFound("Portfolio");
 
-    // Track contact form submission
-    await db.insert(portfolioAnalytics).values({
-      portfolioId: id,
-      event: "contact_form",
-      metadata: { name, email, message: message.substring(0, 100) },
+    // Send first, then count: a message that never left must not show up as one.
+    await EmailNotifications.sendContactFormNotification(portfolio.ownerEmail, {
+      ownerName: portfolio.ownerName,
+      senderName: name,
+      senderEmail: email,
+      message,
+      portfolioUrl: portfolioUrl(portfolio.subdomain),
     });
 
-    // Send email to portfolio owner
-    await sendEmail({
-      to: portfolio.owner.email,
-      subject: `New message from ${name} via your portfolio`,
-      react: ContactFormEmail({
-        ownerName: portfolio.cv.personalInfo.fullName,
-        senderName: name,
-        senderEmail: email,
-        message,
-        portfolioUrl: `https://${portfolio.portfolio.subdomain}.cvcraftsite.com`,
-      }),
-    });
+    // Only that it happened. The message itself is in the owner's inbox.
+    await countEvent(id, "contact_form");
 
-    return NextResponse.json({ success: true });
+    return successResponse({ sent: true });
   } catch (error) {
-    console.error("Error handling contact form:", error);
-    return NextResponse.json(
-      { error: "Failed to send message" },
-      { status: 500 }
-    );
+    return handleApiError(error);
   }
 }

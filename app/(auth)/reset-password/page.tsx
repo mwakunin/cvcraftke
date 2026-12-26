@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { ResetPasswordForm } from "@/components/auth/ResetPasswordForm";
 
 export const metadata: Metadata = {
-  title: "Reset Password | CVCraft",
+  title: "Reset Password",
   description: "Reset your CVCraft password",
 };
 

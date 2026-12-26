@@ -4,7 +4,7 @@ import Link from "next/link";
 import { LoginForm } from "@/components/auth/LoginForm";
 
 export const metadata: Metadata = {
-  title: "Sign In | CVCraft",
+  title: "Sign In",
   description: "Sign in to your CVCraft account",
 };
 

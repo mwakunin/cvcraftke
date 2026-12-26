@@ -17,7 +17,7 @@ import {
 } from "@/lib/templates";
 import type { PersonalInfo } from "@/lib/types/cv";
 import { cn } from "@/lib/utils";
-import { PREVIEW_FONTS } from "./preview-fonts";
+import { CV_FONTS } from "@/lib/cv-fonts";
 
 /**
  * The CV on screen, drawn from the same content model and template catalog as
@@ -130,7 +130,7 @@ export function CVPreview({ data, className }: CVPreviewProps) {
   };
   const page: CSSProperties = {
     minHeight: pt(PAGE.height),
-    fontFamily: PREVIEW_FONTS[design.font],
+    fontFamily: CV_FONTS[design.font],
     fontSize: pt(design.fontSize),
     lineHeight: design.lineHeight,
     color: INK,

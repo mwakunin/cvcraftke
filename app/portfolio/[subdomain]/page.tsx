@@ -1,82 +1,99 @@
 // app/portfolio/[subdomain]/page.tsx
-import { Metadata } from "next";
+import { cache } from "react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { db } from "@/lib/db";
-import { portfolios, cvs } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { PortfolioSite } from "@/components/portfolio/PortfolioSite";
+import { ViewTracker } from "@/components/portfolio/ViewTracker";
+import { db } from "@/lib/db";
+import { cvs, portfolios } from "@/lib/db/schema";
+import { buildPublicProfile } from "@/lib/portfolio";
+import { portfolioUrl } from "@/lib/portfolio-url";
+
+// Unpublishing has to take the page down at once.
+export const dynamic = "force-dynamic";
 
 interface PortfolioPageProps {
-  params: Promise<{
-    subdomain: string;
-  }>;
+  params: Promise<{ subdomain: string }>;
 }
+
+/** Published portfolios only, so an unpublished one can't leak through metadata. */
+const getPortfolio = cache(async (subdomain: string) => {
+  const [row] = await db
+    .select({ portfolio: portfolios, cv: cvs })
+    .from(portfolios)
+    .innerJoin(cvs, eq(cvs.id, portfolios.cvId))
+    .where(
+      and(
+        eq(portfolios.subdomain, subdomain.toLowerCase()),
+        eq(portfolios.isPublished, true)
+      )
+    );
+
+  return row
+    ? {
+        portfolio: row.portfolio,
+        profile: buildPublicProfile(row.cv, row.portfolio),
+      }
+    : null;
+});
 
 export async function generateMetadata({
   params,
 }: PortfolioPageProps): Promise<Metadata> {
-  const { subdomain } = await params;
-
-  const [portfolio] = await db
-    .select()
-    .from(portfolios)
-    .where(eq(portfolios.subdomain, subdomain));
-
-  if (!portfolio) {
-    return {
-      title: "Portfolio Not Found",
-    };
+  const found = await getPortfolio((await params).subdomain);
+  if (!found) {
+    return { title: "Page not found", robots: { index: false } };
   }
 
-  const [cv] = await db.select().from(cvs).where(eq(cvs.id, portfolio.cvId));
+  const { portfolio, profile } = found;
+  const title =
+    portfolio.seoTitle ||
+    [profile.name, profile.headline].filter(Boolean).join(", ");
+  const description =
+    portfolio.seoDescription ||
+    profile.about.slice(0, 200) ||
+    `The work and experience of ${profile.name}`;
+  const url = portfolioUrl(portfolio.subdomain);
 
+  // Every field is set because anything left out is inherited from the root
+  // layout, which describes CVCraft rather than this person.
   return {
-    title: portfolio.seoTitle || `${cv?.personalInfo?.fullName} - Portfolio`,
-    description:
-      portfolio.seoDescription ||
-      `Professional portfolio of ${cv?.personalInfo?.fullName}`,
+    title: { absolute: title },
+    description,
+    keywords: null,
+    authors: [{ name: profile.name }],
+    creator: null,
+    alternates: { canonical: url },
     openGraph: {
-      title: portfolio.seoTitle || `${cv?.personalInfo?.fullName}`,
-      description: portfolio.seoDescription || cv?.summary || undefined,
+      type: "profile",
+      title,
+      description,
+      url,
       images: portfolio.ogImage ? [portfolio.ogImage] : [],
+    },
+    twitter: {
+      card: portfolio.ogImage ? "summary_large_image" : "summary",
+      title,
+      description,
     },
   };
 }
 
 export default async function PortfolioPage({ params }: PortfolioPageProps) {
-  const { subdomain } = await params;
+  const found = await getPortfolio((await params).subdomain);
+  if (!found) notFound();
 
-  // Get portfolio
-  const [portfolio] = await db
-    .select()
-    .from(portfolios)
-    .where(eq(portfolios.subdomain, subdomain));
+  const { portfolio, profile } = found;
 
-  if (!portfolio || !portfolio.isPublished) {
-    notFound();
-  }
-
-  // Get CV data
-  const [cv] = await db.select().from(cvs).where(eq(cvs.id, portfolio.cvId));
-
-  if (!cv) {
-    notFound();
-  }
-
-  // Track view (async, don't block rendering)
-  trackView(portfolio.id);
-
-  return <PortfolioSite portfolio={portfolio} cv={cv} />;
-}
-
-async function trackView(portfolioId: string) {
-  try {
-    await fetch(`${process.env.NEXT_PUBLIC_APP_URL}/api/portfolio/${portfolioId}/track`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ event: "view" }),
-    });
-  } catch (error) {
-    console.error("Error tracking view:", error);
-  }
+  return (
+    <div className="min-h-screen bg-white">
+      <PortfolioSite
+        portfolioId={portfolio.id}
+        profile={profile}
+        settings={portfolio}
+      />
+      <ViewTracker portfolioId={portfolio.id} />
+    </div>
+  );
 }

@@ -13,6 +13,16 @@ export const aj = arcjet({
 });
 
 /**
+ * For pages anyone can open. There is no user to count by, so its rules count
+ * by visitor IP. Counting by portfolio, as these once did, let one visitor use
+ * up the allowance and lock everybody else out.
+ */
+export const publicAj = arcjet({
+  key: process.env.ARCJET_KEY!,
+  rules: [shield({ mode: "LIVE" })],
+});
+
+/**
  * Free tier: 3 AI suggestions per day — the number advertised on the pricing
  * page (FREE_TIER_LIMITS.aiSuggestionsPerDay in lib/plans.ts).
  */
@@ -23,12 +33,16 @@ export const aiRateLimiter = tokenBucket({
   capacity: 3,
 });
 
-/** Free tier: 1 cover letter per week, as advertised. */
-export const coverLetterRateLimiter = tokenBucket({
+/**
+ * Free tier: tries at a cover letter, whether or not they work. The advertised
+ * one a week is counted in app/api/cover-letter/route.ts, since a bucket can't
+ * give back what a failed generation took.
+ */
+export const coverLetterAttemptLimiter = tokenBucket({
   mode: "LIVE",
-  refillRate: 1,
-  interval: 604_800,
-  capacity: 1,
+  refillRate: 5,
+  interval: 86_400,
+  capacity: 5,
 });
 
 /** Paid tiers: generous ceiling, still bounded to contain runaway cost. */
@@ -62,12 +76,20 @@ export const paymentRateLimiter = tokenBucket({
   capacity: 5,
 });
 
-/** Public analytics tracking — cheap, so a fairly generous ceiling. */
-export const publicRateLimiter = tokenBucket({
+/** Portfolio view counting — cheap, so a fairly generous ceiling. */
+export const portfolioViewRateLimiter = tokenBucket({
   mode: "LIVE",
   refillRate: 20,
   interval: 60,
   capacity: 30,
+});
+
+/** CV downloads from a portfolio — each one renders a PDF. */
+export const resumeRateLimiter = tokenBucket({
+  mode: "LIVE",
+  refillRate: 10,
+  interval: 3_600,
+  capacity: 10,
 });
 
 /** Public contact form — sends email, so keep this tight. */

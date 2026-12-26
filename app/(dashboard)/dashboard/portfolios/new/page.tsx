@@ -7,10 +7,11 @@ import { db } from "@/lib/db";
 import { cvs } from "@/lib/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { PortfolioBuilder } from "@/components/portfolio/PortfolioBuilder";
+import { suggestPortfolioName } from "@/lib/portfolio-url";
 import { isPaidUser } from "@/lib/subscription";
 
 export const metadata: Metadata = {
-  title: "Create Portfolio Website | CVCraft",
+  title: "Create a portfolio",
 };
 
 export default async function NewPortfolioPage() {
@@ -22,29 +23,26 @@ export default async function NewPortfolioPage() {
     redirect("/login");
   }
 
-  // Check if premium user
   if (!(await isPaidUser(session.user.id))) {
     redirect("/dashboard/subscription?upgrade=portfolio");
   }
 
-  // Get user's CVs
   const userCVs = await db
     .select()
     .from(cvs)
     .where(eq(cvs.userId, session.user.id))
     .orderBy(desc(cvs.updatedAt));
 
+  // A portfolio is drawn from a CV; the list page explains that.
   if (userCVs.length === 0) {
-    redirect("/dashboard/cvs/new?next=portfolio");
+    redirect("/dashboard/portfolios");
   }
 
   return (
-    <div className="h-full">
-      <PortfolioBuilder
-        userId={session.user.id}
-        userEmail={session.user.email}
-        cvs={userCVs}
-      />
-    </div>
+    <PortfolioBuilder
+      userEmail={session.user.email}
+      cvs={userCVs}
+      suggestedName={suggestPortfolioName(session.user.name)}
+    />
   );
 }

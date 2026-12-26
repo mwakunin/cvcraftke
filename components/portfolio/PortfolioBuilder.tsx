@@ -1,10 +1,26 @@
 // components/portfolio/PortfolioBuilder.tsx
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Card, CardContent } from "@/components/ui/card";
+import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Icons } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -14,461 +30,547 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Icons } from "@/components/ui/icons";
-import { Badge } from "@/components/ui/badge";
-import { toast } from "sonner";
-import { PortfolioPreview } from "./PortfolioPreview";
-import type { CvRow } from "./PortfolioPreview";
+import { Textarea } from "@/components/ui/textarea";
+import { DEFAULT_ACCENT, safeAccent } from "@/lib/colour";
+import type {
+  cvs as cvsTable,
+  portfolios as portfoliosTable,
+} from "@/lib/db/schema";
+import {
+  buildPublicProfile,
+  PORTFOLIO_FONTS,
+  PORTFOLIO_THEMES,
+  portfolioFont,
+  portfolioTheme,
+} from "@/lib/portfolio";
+import { portfolioAddress, portfolioUrl } from "@/lib/portfolio-url";
+import { messageOf, request, RequestError } from "@/lib/request";
+import { cn } from "@/lib/utils";
+import { PortfolioSite } from "./PortfolioSite";
+
+type Portfolio = typeof portfoliosTable.$inferSelect;
 
 interface PortfolioBuilderProps {
-  userId: string;
   userEmail: string;
-  cvs: CvRow[];
+  cvs: (typeof cvsTable.$inferSelect)[];
+  /** The portfolio to edit. Without one, the form creates it. */
+  portfolio?: Portfolio;
+  suggestedName?: string;
 }
+
+const COLOURS = [
+  { hex: "#3b82f6", name: "Blue" },
+  { hex: "#0f766e", name: "Teal" },
+  { hex: "#15803d", name: "Green" },
+  { hex: "#7c3aed", name: "Purple" },
+  { hex: "#db2777", name: "Pink" },
+  { hex: "#dc2626", name: "Red" },
+  { hex: "#f59e0b", name: "Amber" },
+  { hex: "#1f2937", name: "Charcoal" },
+];
 
 export function PortfolioBuilder({
   userEmail,
   cvs,
+  portfolio,
+  suggestedName = "",
 }: PortfolioBuilderProps) {
   const router = useRouter();
-  const [isPublishing, setIsPublishing] = useState(false);
-  const [selectedCVId, setSelectedCVId] = useState(cvs[0]?.id || "");
-  
-  const [config, setConfig] = useState({
-    subdomain: generateSubdomain(userEmail),
-    theme: "modern",
-    primaryColor: "#3b82f6",
-    fontFamily: "Inter",
-    showContactForm: true,
-    showSocialLinks: true,
-    showResume: true,
+  const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState({
+    cvId: portfolio?.cvId ?? cvs[0].id,
+    subdomain: portfolio?.subdomain ?? suggestedName,
+    theme: portfolioTheme(portfolio?.theme ?? "modern"),
+    primaryColor: safeAccent(portfolio?.primaryColor ?? DEFAULT_ACCENT),
+    fontFamily: portfolioFont(portfolio?.fontFamily ?? "Inter"),
+    showContactForm: portfolio?.showContactForm ?? true,
+    showSocialLinks: portfolio?.showSocialLinks ?? true,
+    showResume: portfolio?.showResume ?? true,
+    seoTitle: portfolio?.seoTitle ?? "",
+    seoDescription: portfolio?.seoDescription ?? "",
   });
+  const set = (changes: Partial<typeof form>) =>
+    setForm((current) => ({ ...current, ...changes }));
 
-  const selectedCV = cvs.find((cv) => cv.id === selectedCVId);
+  // Only what was changed here is sent. A tab left open would otherwise put old
+  // settings back, such as a CV download that has since been turned off.
+  const [saved, setSaved] = useState(form);
+  const edits = Object.fromEntries(
+    Object.entries(form).filter(
+      ([key, value]) => value !== saved[key as keyof typeof form]
+    )
+  );
 
-  const handlePublish = async () => {
-    if (!config.subdomain) {
-      toast.error("Please enter a subdomain");
-      return;
-    }
+  const cv = cvs.find((candidate) => candidate.id === form.cvId) ?? cvs[0];
+  const profile = buildPublicProfile(cv, form);
+  const [addressStart, addressEnd] = portfolioAddress("|").split("|");
 
-    setIsPublishing(true);
-
+  const run = async (action: () => Promise<void>) => {
+    setBusy(true);
     try {
-      const response = await fetch("/api/portfolio", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          cvId: selectedCVId,
-          subdomain: config.subdomain,
-          theme: config.theme,
-          primaryColor: config.primaryColor,
-          fontFamily: config.fontFamily,
-          showContactForm: config.showContactForm,
-          showSocialLinks: config.showSocialLinks,
-          showResume: config.showResume,
-        }),
-      });
-
-      if (response.ok) {
-        const { id } = await response.json();
-        toast.success("Portfolio published!");
-        router.push(`/dashboard/portfolios/${id}`);
-      } else {
-        const error = await response.json();
-        toast.error(error.message || "Failed to publish portfolio");
-      }
-    } catch {
-      toast.error("An error occurred");
+      await action();
+    } catch (error) {
+      toast.error(
+        messageOf(error),
+        error instanceof RequestError && error.status === 403
+          ? {
+              action: {
+                label: "See plans",
+                onClick: () => router.push("/dashboard/subscription"),
+              },
+            }
+          : undefined
+      );
     } finally {
-      setIsPublishing(false);
+      setBusy(false);
     }
   };
 
+  const handlePublish = () =>
+    run(async () => {
+      const { id } = await request<{ id: string }>("/api/portfolio", {
+        body: form,
+      });
+      toast.success("Published");
+      router.push(`/dashboard/portfolios/${id}`);
+    });
+
+  const save = (changes: Record<string, unknown>, done: string) =>
+    run(async () => {
+      await request(`/api/portfolio/${portfolio?.id}`, {
+        method: "PATCH",
+        body: changes,
+      });
+      setSaved({ ...saved, ...changes });
+      toast.success(done);
+      router.refresh();
+    });
+
+  const handleDelete = () =>
+    run(async () => {
+      await request(`/api/portfolio/${portfolio?.id}`, { method: "DELETE" });
+      toast.success("Portfolio deleted");
+      router.push("/dashboard/portfolios");
+    });
+
   return (
-    <div className="flex h-[calc(100vh-5rem)] gap-6">
-      {/* Left side - Configuration */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="max-w-3xl mx-auto py-8 space-y-6">
-          <div>
-            <h1 className="text-3xl font-bold">Create Portfolio Website</h1>
-            <p className="text-muted-foreground mt-2">
-              Turn your CV into a beautiful portfolio website in minutes
-            </p>
+    <div className="flex flex-col gap-8 xl:flex-row">
+      <div className="min-w-0 flex-1 space-y-6">
+        <div>
+          <Link
+            href="/dashboard/portfolios"
+            className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+          >
+            <Icons.chevronLeft className="h-4 w-4" />
+            Portfolio sites
+          </Link>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <h1 className="text-3xl font-bold">
+              {portfolio ? "Edit portfolio" : "Create a portfolio"}
+            </h1>
+            {portfolio && (
+              <Badge variant={portfolio.isPublished ? "default" : "secondary"}>
+                {portfolio.isPublished ? "Published" : "Not published"}
+              </Badge>
+            )}
           </div>
+          <p className="mt-2 text-muted-foreground">
+            {portfolio
+              ? "Changes to the CV itself appear on the site straight away."
+              : "Turn one of your CVs into a website you can send to employers."}
+          </p>
+        </div>
 
-          <Tabs defaultValue="setup" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="setup">Setup</TabsTrigger>
-              <TabsTrigger value="design">Design</TabsTrigger>
-              <TabsTrigger value="features">Features</TabsTrigger>
-            </TabsList>
+        <Tabs defaultValue="setup" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="setup">Setup</TabsTrigger>
+            <TabsTrigger value="design">Design</TabsTrigger>
+            <TabsTrigger value="features">Features</TabsTrigger>
+          </TabsList>
 
-            {/* Setup Tab */}
-            <TabsContent value="setup" className="space-y-6">
-              <Card>
-                <CardContent className="p-6 space-y-6">
-                  {/* Select CV */}
-                  <div>
-                    <Label htmlFor="cvId">
-                      Select CV <span className="text-destructive">*</span>
-                    </Label>
-                    <Select value={selectedCVId} onValueChange={setSelectedCVId}>
-                      <SelectTrigger id="cvId">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {cvs.map((cv) => (
-                          <SelectItem key={cv.id} value={cv.id}>
-                            {cv.title}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <p className="text-sm text-muted-foreground mt-2">
-                      Your portfolio will be based on this CV
-                    </p>
-                  </div>
-
-                  {/* Subdomain */}
-                  <div>
-                    <Label htmlFor="subdomain">
-                      Portfolio URL <span className="text-destructive">*</span>
-                    </Label>
-                    <div className="flex items-center gap-2">
-                      <Input
-                        id="subdomain"
-                        placeholder="yourname"
-                        value={config.subdomain}
-                        onChange={(e) =>
-                          setConfig({
-                            ...config,
-                            subdomain: e.target.value
-                              .toLowerCase()
-                              .replace(/[^a-z0-9-]/g, ""),
-                          })
-                        }
-                      />
-                      <span className="text-sm text-muted-foreground whitespace-nowrap">
-                        .cvcraftsite.com
-                      </span>
-                    </div>
-                    <p className="text-sm text-muted-foreground mt-2">
-                      Your portfolio will be available at:{" "}
-                      <span className="font-medium text-primary">
-                        {config.subdomain}.cvcraftsite.com
-                      </span>
-                    </p>
-                  </div>
-
-                  {/* Custom Domain (Premium) */}
-                  <div className="p-4 bg-muted rounded-lg border-2 border-dashed">
-                    <div className="flex items-start gap-3">
-                      <Icons.crown className="h-5 w-5 text-primary mt-1" />
-                      <div className="flex-1">
-                        <h4 className="font-semibold mb-1">
-                          Custom Domain (Coming Soon)
-                        </h4>
-                        <p className="text-sm text-muted-foreground">
-                          Use your own domain like yourname.com instead of a
-                          subdomain
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            {/* Design Tab */}
-            <TabsContent value="design" className="space-y-6">
-              <Card>
-                <CardContent className="p-6 space-y-6">
-                  {/* Theme */}
-                  <div>
-                    <Label>Theme</Label>
-                    <div className="grid grid-cols-2 gap-4 mt-3">
-                      {[
-                        {
-                          id: "minimal",
-                          name: "Minimal",
-                          description: "Clean and simple",
-                        },
-                        {
-                          id: "modern",
-                          name: "Modern",
-                          description: "Contemporary design",
-                        },
-                        {
-                          id: "creative",
-                          name: "Creative",
-                          description: "Bold and unique",
-                        },
-                        {
-                          id: "professional",
-                          name: "Professional",
-                          description: "Corporate style",
-                        },
-                      ].map((theme) => (
-                        <Card
-                          key={theme.id}
-                          className={`cursor-pointer transition-all hover:border-primary ${
-                            config.theme === theme.id
-                              ? "border-primary ring-2 ring-primary ring-offset-2"
-                              : ""
-                          }`}
-                          onClick={() =>
-                            setConfig({ ...config, theme: theme.id })
-                          }
-                        >
-                          <CardContent className="p-4">
-                            <div className="flex items-start justify-between mb-2">
-                              <h4 className="font-semibold">{theme.name}</h4>
-                              {config.theme === theme.id && (
-                                <Icons.check className="h-5 w-5 text-primary" />
-                              )}
-                            </div>
-                            <p className="text-sm text-muted-foreground">
-                              {theme.description}
-                            </p>
-                          </CardContent>
-                        </Card>
+          <TabsContent value="setup">
+            <Card>
+              <CardContent className="space-y-6 p-6">
+                <div className="space-y-2">
+                  <Label htmlFor="cvId">CV to show</Label>
+                  <Select
+                    value={form.cvId}
+                    onValueChange={(cvId) => set({ cvId })}
+                  >
+                    <SelectTrigger id="cvId" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {cvs.map((option) => (
+                        <SelectItem key={option.id} value={option.id}>
+                          {option.title}
+                        </SelectItem>
                       ))}
-                    </div>
-                  </div>
+                    </SelectContent>
+                  </Select>
+                </div>
 
-                  {/* Primary Color */}
-                  <div>
-                    <Label>Primary Color</Label>
-                    <div className="flex gap-3 mt-3 flex-wrap">
-                      {[
-                        "#3b82f6", // blue
-                        "#10b981", // green
-                        "#8b5cf6", // purple
-                        "#f59e0b", // orange
-                        "#ef4444", // red
-                        "#06b6d4", // cyan
-                        "#ec4899", // pink
-                        "#000000", // black
-                      ].map((color) => (
-                        <button
-                          key={color}
-                          className={`h-12 w-12 rounded-lg border-2 transition-all hover:scale-110 ${
-                            config.primaryColor === color
-                              ? "border-primary ring-2 ring-primary ring-offset-2"
-                              : "border-transparent"
-                          }`}
-                          style={{ backgroundColor: color }}
-                          onClick={() =>
-                            setConfig({ ...config, primaryColor: color })
-                          }
-                        />
-                      ))}
-
-                      {/* Custom color */}
-                      <div className="relative">
-                        <input
-                          type="color"
-                          value={config.primaryColor}
-                          onChange={(e) =>
-                            setConfig({
-                              ...config,
-                              primaryColor: e.target.value,
-                            })
-                          }
-                          className="h-12 w-12 rounded-lg border-2 cursor-pointer"
-                        />
-                        <Icons.pipette className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-5 w-5 text-white pointer-events-none" />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Font Family */}
-                  <div>
-                    <Label htmlFor="fontFamily">Font Family</Label>
-                    <Select
-                      value={config.fontFamily}
-                      onValueChange={(value) =>
-                        setConfig({ ...config, fontFamily: value })
-                      }
-                    >
-                      <SelectTrigger id="fontFamily">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Inter">Inter (Modern)</SelectItem>
-                        <SelectItem value="Georgia">
-                          Georgia (Classic)
-                        </SelectItem>
-                        <SelectItem value="Roboto Mono">
-                          Roboto Mono (Tech)
-                        </SelectItem>
-                        <SelectItem value="Playfair Display">
-                          Playfair Display (Elegant)
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            {/* Features Tab */}
-            <TabsContent value="features" className="space-y-6">
-              <Card>
-                <CardContent className="p-6 space-y-6">
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="space-y-1">
-                        <Label>Contact Form</Label>
-                        <p className="text-sm text-muted-foreground">
-                          Allow visitors to send you messages
-                        </p>
-                      </div>
-                      <Checkbox
-                        checked={config.showContactForm}
-                        onCheckedChange={(checked) =>
-                          setConfig({
-                            ...config,
-                            showContactForm: checked === true,
-                          })
-                        }
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <div className="space-y-1">
-                        <Label>Social Links</Label>
-                        <p className="text-sm text-muted-foreground">
-                          Display LinkedIn, GitHub, etc.
-                        </p>
-                      </div>
-                      <Checkbox
-                        checked={config.showSocialLinks}
-                        onCheckedChange={(checked) =>
-                          setConfig({
-                            ...config,
-                            showSocialLinks: checked === true,
-                          })
-                        }
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <div className="space-y-1">
-                        <Label>Resume Download</Label>
-                        <p className="text-sm text-muted-foreground">
-                          Add a button to download your CV
-                        </p>
-                      </div>
-                      <Checkbox
-                        checked={config.showResume}
-                        onCheckedChange={(checked) =>
-                          setConfig({
-                            ...config,
-                            showResume: checked === true,
-                          })
-                        }
-                      />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* SEO Settings */}
-              <Card>
-                <CardContent className="p-6 space-y-4">
-                  <div>
-                    <h3 className="font-semibold mb-2">SEO Settings (Optional)</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Optimize your portfolio for search engines
-                    </p>
-                  </div>
-
-                  <div>
-                    <Label htmlFor="seoTitle">Page Title</Label>
+                <div className="space-y-2">
+                  <Label htmlFor="subdomain">Address</Label>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {addressStart && (
+                      <span className="text-sm text-muted-foreground">
+                        {addressStart}
+                      </span>
+                    )}
                     <Input
-                      id="seoTitle"
-                      placeholder="e.g., John Doe - Software Engineer"
-                      maxLength={60}
+                      id="subdomain"
+                      className="min-w-40 flex-1"
+                      placeholder="yourname"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      maxLength={40}
+                      value={form.subdomain}
+                      onChange={(event) =>
+                        set({
+                          subdomain: event.target.value
+                            .toLowerCase()
+                            .replace(/[^a-z0-9-]/g, ""),
+                        })
+                      }
                     />
+                    {addressEnd && (
+                      <span className="text-sm text-muted-foreground">
+                        {addressEnd}
+                      </span>
+                    )}
                   </div>
-
-                  <div>
-                    <Label htmlFor="seoDescription">Meta Description</Label>
-                    <Textarea
-                      id="seoDescription"
-                      placeholder="Brief description of your portfolio..."
-                      maxLength={160}
-                      rows={3}
-                    />
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-          </Tabs>
-
-          {/* Publish Button */}
-          <Card className="border-primary">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="font-semibold">Ready to Publish?</h3>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    Your portfolio will be live at{" "}
-                    <span className="font-medium text-primary">
-                      {config.subdomain}.cvcraftsite.com
-                    </span>
+                  <p className="text-sm text-muted-foreground">
+                    {portfolio
+                      ? "If you change this, links you have already shared stop working, and someone else can take the old address."
+                      : "Letters, numbers and hyphens, at least 3."}
                   </p>
                 </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="design">
+            <Card>
+              <CardContent className="space-y-8 p-6">
+                <fieldset>
+                  <legend className="text-sm font-medium">Theme</legend>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {PORTFOLIO_THEMES.map((theme) => (
+                      <label
+                        key={theme.id}
+                        className="flex cursor-pointer items-start gap-3 rounded-lg border p-4 hover:border-primary has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-ring"
+                      >
+                        <input
+                          type="radio"
+                          name="theme"
+                          className="mt-1 accent-primary"
+                          checked={form.theme === theme.id}
+                          onChange={() => set({ theme: theme.id })}
+                        />
+                        <span>
+                          <span className="font-semibold">{theme.name}</span>
+                          <span className="block text-sm text-muted-foreground">
+                            {theme.description}
+                          </span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+
+                <fieldset>
+                  <legend className="text-sm font-medium">Colour</legend>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    {COLOURS.map(({ hex, name }) => (
+                      <button
+                        key={hex}
+                        type="button"
+                        aria-label={name}
+                        aria-pressed={form.primaryColor === hex}
+                        className="h-10 w-10 rounded-full ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-pressed:ring-2 aria-pressed:ring-foreground"
+                        style={{ backgroundColor: hex }}
+                        onClick={() => set({ primaryColor: hex })}
+                      />
+                    ))}
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="color"
+                        value={form.primaryColor}
+                        onChange={(event) =>
+                          set({ primaryColor: event.target.value })
+                        }
+                        className="h-10 w-12 cursor-pointer rounded border bg-transparent p-1"
+                      />
+                      Pick your own
+                    </label>
+                  </div>
+                </fieldset>
+
+                <div className="space-y-2">
+                  <Label htmlFor="fontFamily">Font</Label>
+                  <Select
+                    value={form.fontFamily}
+                    onValueChange={(value) =>
+                      set({ fontFamily: portfolioFont(value) })
+                    }
+                  >
+                    <SelectTrigger id="fontFamily" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PORTFOLIO_FONTS.map((font) => (
+                        <SelectItem key={font.id} value={font.id}>
+                          {font.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="features" className="space-y-6">
+            <Card>
+              <CardContent className="space-y-6 p-6">
+                <Toggle
+                  id="showContactForm"
+                  label="Contact form"
+                  hint={`Messages are sent to ${userEmail}. Your address isn't shown.`}
+                  checked={form.showContactForm}
+                  onChange={(showContactForm) => set({ showContactForm })}
+                />
+                <Toggle
+                  id="showSocialLinks"
+                  label="Links"
+                  hint="The LinkedIn, GitHub and website addresses on your CV."
+                  checked={form.showSocialLinks}
+                  onChange={(showSocialLinks) => set({ showSocialLinks })}
+                />
+                <Toggle
+                  id="showResume"
+                  label="CV download"
+                  hint="Anyone with the link can download the PDF, which includes your phone number and email."
+                  checked={form.showResume}
+                  onChange={(showResume) => set({ showResume })}
+                />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="space-y-4 p-6">
+                <div>
+                  <h2 className="font-semibold">In search results</h2>
+                  <p className="text-sm text-muted-foreground">
+                    Optional. Left empty, these come from your CV.
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="seoTitle">Page title</Label>
+                  <Input
+                    id="seoTitle"
+                    placeholder={[profile.name, profile.headline]
+                      .filter(Boolean)
+                      .join(", ")}
+                    maxLength={60}
+                    value={form.seoTitle}
+                    onChange={(event) => set({ seoTitle: event.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="seoDescription">Description</Label>
+                  <Textarea
+                    id="seoDescription"
+                    maxLength={160}
+                    rows={3}
+                    value={form.seoDescription}
+                    onChange={(event) =>
+                      set({ seoDescription: event.target.value })
+                    }
+                  />
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+
+        <Card className="border-primary">
+          <CardContent className="flex flex-wrap items-center justify-between gap-4 p-6">
+            <div className="min-w-0 space-y-1 text-sm">
+              <p className="[overflow-wrap:anywhere]">
+                {portfolio?.isPublished ? (
+                  <a
+                    href={portfolioUrl(portfolio.subdomain)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-primary hover:underline"
+                  >
+                    {portfolioAddress(portfolio.subdomain)}
+                  </a>
+                ) : (
+                  <>
+                    {portfolio ? "Visitors see “page not found” at " : "Will be at "}
+                    <span className="font-medium">
+                      {portfolioAddress(form.subdomain || "yourname")}
+                    </span>
+                  </>
+                )}
+              </p>
+              {form.showResume && (
+                // Said here too: it starts switched on, on a tab nobody has to open.
+                <p className="text-muted-foreground">
+                  Visitors can download your CV, with your phone number and email
+                  on it. You can turn that off under Features.
+                </p>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-3">
+              {portfolio ? (
+                <>
+                  <Button
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() =>
+                      // On its own, so nothing else in the form can stop someone
+                      // taking their page down.
+                      portfolio.isPublished
+                        ? save({ isPublished: false }, "Unpublished")
+                        : save({ ...edits, isPublished: true }, "Published")
+                    }
+                  >
+                    {portfolio.isPublished ? "Unpublish" : "Publish"}
+                  </Button>
+                  <Button disabled={busy} onClick={() => save(edits, "Saved")}>
+                    Save changes
+                  </Button>
+                </>
+              ) : (
                 <Button
                   size="lg"
+                  disabled={busy || !form.subdomain}
                   onClick={handlePublish}
-                  disabled={isPublishing || !config.subdomain}
                 >
-                  {isPublishing ? (
-                    <>
-                      <Icons.spinner className="mr-2 h-4 w-4 animate-spin" />
-                      Publishing...
-                    </>
-                  ) : (
-                    <>
-                      <Icons.rocket className="mr-2 h-4 w-4" />
-                      Publish Portfolio
-                    </>
-                  )}
+                  {busy ? "Publishing…" : "Publish"}
                 </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {portfolio && (
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="ghost"
+                disabled={busy}
+                className="text-destructive hover:text-destructive"
+              >
+                <Icons.trash className="mr-2 h-4 w-4" />
+                Delete portfolio
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete this portfolio?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  The page goes offline and its visitor statistics are deleted.
+                  Your CV is not affected.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Keep it</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={handleDelete}
+                  className="bg-destructive text-white hover:bg-destructive/90"
+                >
+                  Delete portfolio
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
       </div>
 
-      {/* Right side - Live Preview */}
-      <div className="hidden xl:block w-[500px] border-l bg-muted/30">
-        <div className="sticky top-0 p-6 h-[calc(100vh-5rem)] overflow-y-auto">
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="font-semibold">Live Preview</h3>
-            <Badge variant="secondary">
-              <Icons.eye className="mr-1 h-3 w-3" />
-              Preview
-            </Badge>
-          </div>
-          {selectedCV && (
-              <PortfolioPreview cvData={selectedCV} config={config} />
-            )}
-        </div>
+      <Preview>
+        <PortfolioSite profile={profile} settings={form} />
+      </Preview>
+    </div>
+  );
+}
+
+function Toggle({
+  id,
+  label,
+  hint,
+  checked,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  hint: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <div className="flex items-start gap-3">
+      <Checkbox
+        id={id}
+        checked={checked}
+        aria-describedby={`${id}-hint`}
+        onCheckedChange={(value) => onChange(value === true)}
+      />
+      <div className="space-y-1">
+        <Label htmlFor={id}>{label}</Label>
+        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
+          {hint}
+        </p>
       </div>
     </div>
   );
 }
 
-function generateSubdomain(email: string): string {
-  return email
-    .split("@")[0]
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
+/**
+ * The real site. On a wide screen it is laid out as a computer would show it and
+ * shrunk to fit; on a phone it is simply the phone version.
+ */
+function Preview({ children }: { children: ReactNode }) {
+  const [device, setDevice] = useState<"Computer" | "Phone">("Computer");
+
+  return (
+    <section
+      aria-label="Preview"
+      className="xl:sticky xl:top-24 xl:h-[calc(100vh-8rem)] xl:w-[540px] xl:shrink-0"
+    >
+      <div className="mb-3 flex h-9 items-center justify-between">
+        <h2 className="font-semibold">Preview</h2>
+        <div className="hidden gap-1 xl:flex">
+          {(["Computer", "Phone"] as const).map((option) => (
+            <Button
+              key={option}
+              size="sm"
+              variant={device === option ? "secondary" : "ghost"}
+              aria-pressed={device === option}
+              onClick={() => setDevice(option)}
+            >
+              {option}
+            </Button>
+          ))}
+        </div>
+      </div>
+      <div className="h-[75vh] overflow-auto rounded-lg border bg-white xl:h-[calc(100%-3rem)]">
+        <div
+          inert
+          className={cn(
+            device === "Computer"
+              ? "xl:w-[1180px] xl:[zoom:0.45]"
+              : "xl:mx-auto xl:w-[390px]"
+          )}
+        >
+          {children}
+        </div>
+      </div>
+    </section>
+  );
 }

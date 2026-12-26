@@ -5,13 +5,6 @@ import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Icons } from "@/components/ui/icons";
 import { formatDistanceToNow } from "date-fns";
 
@@ -87,7 +80,12 @@ export function RecentCVs({ cvs }: RecentCVsProps) {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
-                    <h4 className="font-semibold truncate">{cv.title}</h4>
+                    <Link
+                      href={`/dashboard/cvs/${cv.id}`}
+                      className="truncate font-semibold hover:underline"
+                    >
+                      {cv.title}
+                    </Link>
                     {cv.atsScore && cv.atsScore >= 80 && (
                       <Badge variant="secondary" className="text-xs">
                         <Icons.check className="mr-1 h-3 w-3" />
@@ -102,46 +100,18 @@ export function RecentCVs({ cvs }: RecentCVsProps) {
               </div>
 
               <div className="flex items-center gap-2">
-                <Link href={`/dashboard/cvs/${cv.id}/edit`}>
-                  <Button variant="ghost" size="sm">
-                    <Icons.edit className="h-4 w-4" />
-                  </Button>
-                </Link>
-
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="sm">
-                      <Icons.moreVertical className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem asChild>
-                      <Link href={`/dashboard/cvs/${cv.id}`}>
-                        <Icons.eye className="mr-2 h-4 w-4" />
-                        View
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link href={`/dashboard/cvs/${cv.id}/edit`}>
-                        <Icons.edit className="mr-2 h-4 w-4" />
-                        Edit
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem>
-                      <Icons.download className="mr-2 h-4 w-4" />
-                      Download PDF
-                    </DropdownMenuItem>
-                    <DropdownMenuItem>
-                      <Icons.copy className="mr-2 h-4 w-4" />
-                      Duplicate
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem className="text-destructive">
-                      <Icons.trash className="mr-2 h-4 w-4" />
-                      Delete
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                <Button asChild variant="ghost" size="sm">
+                  <Link href={`/dashboard/cvs/${cv.id}/edit`}>Edit</Link>
+                </Button>
+                <Button asChild variant="ghost" size="icon">
+                  <a
+                    href={`/api/cv/${cv.id}/download`}
+                    download
+                    aria-label={`Download ${cv.title}`}
+                  >
+                    <Icons.download className="h-4 w-4" />
+                  </a>
+                </Button>
               </div>
             </div>
           ))}
