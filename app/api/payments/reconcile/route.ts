@@ -1,6 +1,6 @@
 // app/api/payments/reconcile/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { and, asc, eq, isNotNull, isNull, lt } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { payments, subscriptions } from "@/lib/db/schema";
 import { settlePayment } from "@/lib/mpesa/settle";
@@ -15,7 +15,7 @@ import * as Sentry from "@sentry/nextjs";
  *     endpoint covers the case where the browser is still polling; this covers
  *     the user who closed the tab.
  *  2. Retry payments that succeeded but were never delivered.
- *  3. Give up on pushes nobody answered for a day, so they don't fill every
+ *  3. Give up on pushes that never got an answer, so they don't fill every
  *     sweep. A late callback can still turn one into a success.
  *  4. Expire subscriptions past their endDate, so `getUserTier` stops
  *     reporting a paid tier for someone who has lapsed.
@@ -32,8 +32,19 @@ import * as Sentry from "@sentry/nextjs";
 /** Give the STK prompt time to be answered before chasing it. */
 const PENDING_GRACE_MS = 5 * 60 * 1000;
 
-/** A prompt lasts about a minute; a day is far past any delayed callback. */
-const ABANDON_AFTER_MS = 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * For a push we have no id for, so only a callback can settle it. A prompt
+ * lasts about a minute; a day is far past any delayed callback.
+ */
+const NO_ID_GIVE_UP_MS = DAY_MS;
+
+/**
+ * For a push we can ask about. Marking it failed is the end of asking, and the
+ * customer may have paid, so an outage at Safaricom must not get us there.
+ */
+const NO_ANSWER_GIVE_UP_MS = 7 * DAY_MS;
 
 /** Per sweep, for each kind of work. Oldest first, so nothing is starved. */
 const BATCH_SIZE = 100;
@@ -83,6 +94,7 @@ async function handleReconcile(req: NextRequest) {
       .where(
         and(
           eq(payments.status, "pending"),
+          isNotNull(payments.checkoutRequestId),
           lt(payments.createdAt, new Date(now - PENDING_GRACE_MS))
         )
       )
@@ -91,13 +103,20 @@ async function handleReconcile(req: NextRequest) {
 
     let settled = 0;
     let delivered = 0;
+    // Old payments that were asked about just now, still without an answer.
+    const unanswered: string[] = [];
 
     // One bad row must not stop the rest from being looked at.
     for (const payment of [...undelivered, ...stale]) {
       try {
         const result = await settlePayment(payment);
-        if (payment.status === "pending" && result.status !== "pending") settled++;
         if (result.fulfilledAt) delivered++;
+        if (payment.status !== "pending") continue;
+
+        if (result.status !== "pending") settled++;
+        else if (payment.createdAt.getTime() < now - NO_ANSWER_GIVE_UP_MS) {
+          unanswered.push(payment.id);
+        }
       } catch (error) {
         Sentry.captureException(error, { extra: { paymentId: payment.id } });
         console.error(`Could not settle payment ${payment.id}:`, error);
@@ -109,13 +128,19 @@ async function handleReconcile(req: NextRequest) {
       .update(payments)
       .set({
         status: "failed",
-        resultDesc: "No confirmation from Safaricom within a day",
+        resultDesc: "Safaricom never confirmed it",
         completedAt: new Date(),
       })
       .where(
         and(
           eq(payments.status, "pending"),
-          lt(payments.createdAt, new Date(now - ABANDON_AFTER_MS))
+          or(
+            inArray(payments.id, unanswered),
+            and(
+              isNull(payments.checkoutRequestId),
+              lt(payments.createdAt, new Date(now - NO_ID_GIVE_UP_MS))
+            )
+          )
         )
       )
       .returning({ id: payments.id });

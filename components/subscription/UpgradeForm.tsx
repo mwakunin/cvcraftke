@@ -18,6 +18,8 @@ type Phase = "idle" | "starting" | "waiting" | "done";
 const POLL_INTERVAL_MS = 3000;
 /** Safaricom expires an unanswered prompt after about a minute. */
 const POLL_TIMEOUT_MS = 120_000;
+/** Once it is paid for, there is no giving up: only asking less often. */
+const DELIVERY_POLL_INTERVAL_MS = 10_000;
 
 interface UpgradeFormProps {
   currentTier: string;
@@ -48,6 +50,7 @@ export function UpgradeForm({
 
     const startedAt = Date.now();
     let cancelled = false;
+    let paid = false;
 
     const poll = async () => {
       if (cancelled) return;
@@ -64,8 +67,13 @@ export function UpgradeForm({
 
         if (data.status === "success" && !data.delivered) {
           // The money arrived and the purchase is being applied; the next poll
-          // retries it.
-          setStatusText("Payment received. Activating your purchase…");
+          // retries it, and so does the sweep once this page is closed.
+          paid = true;
+          setStatusText(
+            Date.now() - startedAt > POLL_TIMEOUT_MS
+              ? "Payment received, but activating it is taking longer than usual. We'll keep trying, even if you close this page. Please don't pay again."
+              : "Payment received. Activating your purchase…"
+          );
         } else if (data.status === "success") {
           setPhase("done");
           setStatusText("Payment received.");
@@ -87,7 +95,8 @@ export function UpgradeForm({
         // Transient — keep polling until the timeout.
       }
 
-      if (Date.now() - startedAt > POLL_TIMEOUT_MS) {
+      const late = Date.now() - startedAt > POLL_TIMEOUT_MS;
+      if (late && !paid) {
         setPhase("idle");
         toast.error(
           "We didn't get a confirmation in time. If you were charged, refresh in a minute."
@@ -95,7 +104,7 @@ export function UpgradeForm({
         return;
       }
 
-      setTimeout(poll, POLL_INTERVAL_MS);
+      setTimeout(poll, late ? DELIVERY_POLL_INTERVAL_MS : POLL_INTERVAL_MS);
     };
 
     const timer = setTimeout(poll, POLL_INTERVAL_MS);
