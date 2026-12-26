@@ -6,6 +6,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth/client";
+import { forgetStartDetails } from "@/lib/start-details";
 
 export function ConfirmAccountDeletion({ token }: { token: string }) {
   const [state, setState] = useState<"idle" | "deleting" | "deleted">("idle");
@@ -21,6 +22,7 @@ export function ConfirmAccountDeletion({ token }: { token: string }) {
       );
       setState("idle");
     } else {
+      forgetStartDetails();
       setState("deleted");
     }
   };

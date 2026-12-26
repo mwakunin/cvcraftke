@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthFrame } from "@/components/auth/AuthFrame";
+import { SignUpAgain } from "@/components/start/SignUpAgain";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
@@ -23,10 +24,7 @@ export default function VerifyEmailPage() {
           It can take a few minutes. Look in your spam folder too. Still
           nothing? Sign in with your password, and we’ll send a new link. If the
           address had a mistake in it,{" "}
-          <Link href="/register" className="text-primary underline">
-            sign up again
-          </Link>{" "}
-          with the right one.
+          <SignUpAgain /> with the right one.
         </p>
       </div>
     </AuthFrame>
