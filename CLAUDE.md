@@ -52,7 +52,7 @@ the end, lists what is absent.
 - **Resend** + React Email for transactional mail · **React-PDF** for CVs and letters
 - **Arcjet** for rate limiting and shield
 - **Sentry** + **PostHog** for errors and analytics · **Vitest** and **Playwright** for tests
-- **shadcn/ui** (new-york) + **Tailwind v4** · TanStack Query · Recharts · Zod v4 · sonner
+- **shadcn/ui** (new-york) + **Tailwind v4** · Recharts · Zod v4 · sonner
 
 ## Commands
 
@@ -343,6 +343,10 @@ Local development needs a public HTTPS tunnel (`cloudflared` / `ngrok`) — Safa
 Account deletion goes through Better Auth's `deleteUser` with an emailed link. Everything the user
 owns is removed by foreign keys; `afterDelete` removes their picture from storage. A new table
 holding user data needs `ON DELETE CASCADE` to `users`.
+
+Change a user's own details with `auth.api.updateUser`, and pass its cookies on with `withCookies()`.
+Better Auth keeps a copy of the user in a cookie for five minutes, and that is what
+`session.user` reads. Writing to `users` directly saves, but the page goes on showing the old details.
 
 ### Marketing copy
 

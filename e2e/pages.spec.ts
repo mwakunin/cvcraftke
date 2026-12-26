@@ -9,11 +9,7 @@ import { NAME, newAddress, PASSWORD, signIn, signUp, test } from "./test";
 test.use({ viewport: { width: 360, height: 740 }, isMobile: true });
 
 /** Development tools, and the drawing of a CV, whose colour is the owner's choice. */
-const NOT_CHECKED = [
-  "nextjs-portal",
-  ".tsqd-parent-container",
-  "[data-cv-preview]",
-];
+const NOT_CHECKED = ["nextjs-portal", "[data-cv-preview]"];
 
 async function expectGoodPage(page: Page) {
   const tooWide = await page.evaluate(

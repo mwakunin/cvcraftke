@@ -263,6 +263,16 @@ plus Go-Live review), and a scheduler pointed at `POST /api/payments/reconcile`.
       dashboard shows the same figure the routes use.
 - [x] **59. Choosing a plan needed a mouse.** The plans are radio buttons now.
 
+## ✅ Found while reviewing the five pull requests (December 2026)
+
+- [x] **60. A saved profile or picture looked lost for up to five minutes.** The page read a copy that
+      the save didn't refresh. Saving again from that page would have put the old details back.
+- [x] **61. The payment sweep gave up on payments it had never asked about.** Now it asks Safaricom
+      first, for a week.
+- [x] **62. Long CVs lost text at the foot of a page:** many short lines, one very long bullet, or a
+      long list of skills.
+- [x] **63. Changing a job's description did nothing** once its AI bullets had been accepted.
+
 ---
 
 ## ⬜ Still open
@@ -277,7 +287,7 @@ plus Go-Live review), and a scheduler pointed at `POST /api/payments/reconcile`.
 
 **Smaller**
 
-- [ ] No tests for the profile page or for uploading a picture.
+- [ ] A CV's text has no length limit, and downloading one has no rate limit.
 - [ ] `/login` ignores the `callbackUrl` that `proxy.ts` sends.
 - [ ] `users.isBanned` is stored and never checked.
 - [ ] The wizard has no step for certifications or projects.

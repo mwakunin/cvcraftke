@@ -18,6 +18,10 @@ export default defineConfig({
   reporter: "list",
   use: {
     baseURL: APP_URL,
+    // Without these, a click or a page load that is stuck uses up the whole
+    // test's time, and the report can't say which one it was.
+    actionTimeout: 120_000,
+    navigationTimeout: 120_000,
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
     launchOptions: {
