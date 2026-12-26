@@ -80,12 +80,12 @@ export function DashboardSidebar({ userTier }: DashboardSidebarProps) {
       {/* Upgrade CTA */}
       {userTier === "free" && (
         <div className="p-4 border-t">
-          <div className="bg-gradient-to-br from-primary to-blue-600 text-primary-foreground rounded-lg p-4 space-y-3">
+          <div className="bg-primary text-primary-foreground rounded-lg p-4 space-y-3">
             <div className="flex items-center gap-2">
               <Icons.crown className="h-5 w-5" />
               <span className="font-semibold">Upgrade to Premium</span>
             </div>
-            <p className="text-sm opacity-90">
+            <p className="text-sm">
               All templates, more AI, and portfolio websites
             </p>
             <Button asChild size="sm" variant="secondary" className="w-full">

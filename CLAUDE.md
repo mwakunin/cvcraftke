@@ -314,6 +314,10 @@ Claim only what the code does or the refund policy promises. The page used to qu
 customers and sell features that didn't exist. Take prices, limits, and counts from `lib/plans.ts`
 and `lib/templates.ts`.
 
+`app/opengraph-image.tsx` draws the picture that WhatsApp and others show beside a link, from the
+same catalogs. Keep it under 600 KB. Don't fade parts of the landing page in: they stay invisible
+until every script has loaded.
+
 ### Tests
 
 Route tests mock `@/lib/db` with `createTestDb()`, a real Postgres built from the migrations. It has
@@ -325,7 +329,11 @@ request the server makes to an outside service to `stand-ins.ts`, which answers 
 Resend (an inbox the test can read). Every setting in your `.env` files is blanked, so they can't
 reach a real service. They use the Chrome or Chromium already installed, need ports 3100 and 3101,
 and fail on any error in the browser console. They build into `.next/browser-tests`, so `pnpm dev`
-can stay running. Each run compiles every page again: a minute in CI, more on a slow disk.
+can stay running. Each run compiles every page again, which takes minutes on a slow disk.
+
+`e2e/pages.spec.ts` checks every main page on a 360px phone: nothing scrolls sideways, and axe finds
+no WCAG A or AA problem. Add new pages to its lists. Import `test` from `e2e/test.ts`, not from
+Playwright: that one watches the console.
 
 CI runs typecheck, lint, test, and build on every pull request.
 

@@ -72,13 +72,13 @@ export function RecentCVs({ cvs }: RecentCVsProps) {
           {cvs.map((cv) => (
             <div
               key={cv.id}
-              className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors"
+              className="flex items-center justify-between gap-2 p-4 border rounded-lg hover:bg-muted/50 transition-colors"
             >
-              <div className="flex items-center gap-4 flex-1">
-                <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center">
+              <div className="flex min-w-0 flex-1 items-center gap-4">
+                <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 sm:flex">
                   <Icons.fileText className="h-6 w-6 text-primary" />
                 </div>
-                <div className="flex-1 min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     <Link
                       href={`/dashboard/cvs/${cv.id}`}
@@ -87,7 +87,7 @@ export function RecentCVs({ cvs }: RecentCVsProps) {
                       {cv.title}
                     </Link>
                     {cv.atsScore && cv.atsScore >= 80 && (
-                      <Badge variant="secondary" className="text-xs">
+                      <Badge variant="secondary" className="shrink-0 text-xs">
                         <Icons.check className="mr-1 h-3 w-3" />
                         ATS {cv.atsScore}%
                       </Badge>

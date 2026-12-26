@@ -212,7 +212,7 @@ export function CoverLetterForm({ cvs, isPaid, initial }: CoverLetterFormProps) 
               The free plan includes 1 cover letter a week.{" "}
               <Link
                 href="/dashboard/subscription"
-                className="text-primary underline-offset-4 hover:underline"
+                className="text-primary underline underline-offset-4"
               >
                 Upgrade for unlimited letters
               </Link>

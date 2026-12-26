@@ -1,59 +1,14 @@
 import { readFile } from "node:fs/promises";
-import { expect, test, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { read, squash } from "@/lib/test/pdf";
-import { STAND_INS_URL } from "./settings";
-import type { Email } from "./stand-ins";
-
-const PASSWORD = "Passw0rd!";
-
-/** A new address each time, so a retry doesn't find the last run's account. */
-const newAddress = () => `wanjiru.${Date.now()}@example.com`;
-
-/** The link in the newest email to this address with this subject. */
-async function emailedLink(page: Page, to: string, subject: RegExp) {
-  let link: string | undefined;
-  await expect(async () => {
-    const inbox: Email[] = await (
-      await page.request.get(`${STAND_INS_URL}/inbox`)
-    ).json();
-    const email = inbox.findLast((e) => e.to === to && subject.test(e.subject));
-    link = email?.html.match(/href="([^"]*\/api\/auth\/[^"]*)"/)?.[1];
-    expect(link).toBeTruthy();
-  }).toPass();
-  return link!.replaceAll("&amp;", "&");
-}
-
-async function signUp(page: Page, email: string) {
-  await page.goto("/register");
-  await page.getByLabel("Full Name").fill("Wanjiru Kamau");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
-  await page.getByLabel("Confirm Password").fill(PASSWORD);
-  await page.getByRole("checkbox").check();
-  await page.getByRole("button", { name: "Create Account" }).click();
-  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
-
-  await page.goto(await emailedLink(page, email, /verify/i));
-}
-
-async function signIn(page: Page, email: string, password: string) {
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign In", exact: true }).click();
-  await page.waitForURL("**/dashboard");
-}
-
-// An error in the browser fails the test even if the page still looks right.
-let browserErrors: string[];
-test.beforeEach(({ page }) => {
-  browserErrors = [];
-  page.on("pageerror", (error) => browserErrors.push(error.message));
-  page.on("console", (message) => {
-    if (message.type() === "error") browserErrors.push(message.text());
-  });
-});
-test.afterEach(() => expect(browserErrors).toEqual([]));
+import {
+  emailedLink,
+  newAddress,
+  PASSWORD,
+  signIn,
+  signUp,
+  test,
+} from "./test";
 
 test("sign up, build a CV, and download it", async ({ page }) => {
   const email = newAddress();
@@ -116,7 +71,7 @@ test("sign up, build a CV, and download it", async ({ page }) => {
 
   await step("Review");
   await page.getByLabel("CV Title").fill("Accountant CV");
-  await page.getByRole("button", { name: "Publish CV" }).click();
+  await page.getByRole("button", { name: "Save CV" }).click();
 
   await expect(
     page.getByRole("heading", { level: 1, name: "Accountant CV" })

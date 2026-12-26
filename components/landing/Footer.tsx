@@ -1,6 +1,26 @@
 // components/landing/Footer.tsx
 import Link from "next/link";
 import { Icons } from "@/components/ui/icons";
+import { SECTIONS } from "./sections";
+
+const SOCIAL = [
+  { name: "X", href: "https://twitter.com/cvcraftke", icon: Icons.twitter },
+  {
+    name: "Facebook",
+    href: "https://facebook.com/cvcraftke",
+    icon: Icons.facebook,
+  },
+  {
+    name: "Instagram",
+    href: "https://instagram.com/cvcraftke",
+    icon: Icons.instagram,
+  },
+  {
+    name: "LinkedIn",
+    href: "https://linkedin.com/company/cvcraftke",
+    icon: Icons.linkedin,
+  },
+];
 
 export function Footer() {
   return (
@@ -17,38 +37,18 @@ export function Footer() {
               AI-powered CV builder for Kenyan job seekers. Create professional CVs in minutes.
             </p>
             <div className="flex gap-4">
-              <a
-                href="https://twitter.com/cvcraftke"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-primary"
-              >
-                <Icons.twitter className="h-5 w-5" />
-              </a>
-              <a
-                href="https://facebook.com/cvcraftke"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-primary"
-              >
-                <Icons.facebook className="h-5 w-5" />
-              </a>
-              <a
-                href="https://instagram.com/cvcraftke"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-primary"
-              >
-                <Icons.instagram className="h-5 w-5" />
-              </a>
-              <a
-                href="https://linkedin.com/company/cvcraftke"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-primary"
-              >
-                <Icons.linkedin className="h-5 w-5" />
-              </a>
+              {SOCIAL.map(({ name, href, icon: Icon }) => (
+                <a
+                  key={href}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`CVCraft on ${name}`}
+                  className="text-muted-foreground hover:text-primary"
+                >
+                  <Icon className="h-5 w-5" />
+                </a>
+              ))}
             </div>
           </div>
 
@@ -56,26 +56,16 @@ export function Footer() {
           <div>
             <h3 className="font-semibold mb-4">Product</h3>
             <ul className="space-y-3 text-sm">
-              <li>
-                <Link href="#features" className="text-muted-foreground hover:text-primary">
-                  Features
-                </Link>
-              </li>
-              <li>
-                <Link href="#templates" className="text-muted-foreground hover:text-primary">
-                  Templates
-                </Link>
-              </li>
-              <li>
-                <Link href="#pricing" className="text-muted-foreground hover:text-primary">
-                  Pricing
-                </Link>
-              </li>
-              <li>
-                <Link href="#faq" className="text-muted-foreground hover:text-primary">
-                  FAQ
-                </Link>
-              </li>
+              {SECTIONS.map(({ name, href }) => (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    className="text-muted-foreground hover:text-primary"
+                  >
+                    {name}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 

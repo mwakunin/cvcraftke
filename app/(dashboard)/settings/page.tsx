@@ -46,7 +46,7 @@ export default async function SettingsPage() {
 
       <Separator />
 
-      <div className="grid gap-6">
+      <div className="grid grid-cols-1 gap-6">
         <Card>
           <CardHeader>
             <CardTitle>Account Status</CardTitle>
@@ -55,17 +55,19 @@ export default async function SettingsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0">
                 <p className="font-medium">Email Verification</p>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm text-muted-foreground wrap-anywhere">
                   {session.user.email}
                 </p>
               </div>
               {session.user.emailVerified ? (
-                <Badge variant="default">Verified</Badge>
+                <Badge className="shrink-0">Verified</Badge>
               ) : (
-                <Badge variant="destructive">Not Verified</Badge>
+                <Badge variant="destructive" className="shrink-0">
+                  Not Verified
+                </Badge>
               )}
             </div>
           </CardContent>
@@ -101,9 +103,9 @@ export default async function SettingsPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-muted rounded-full flex items-center justify-center">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="w-10 h-10 shrink-0 bg-muted rounded-full flex items-center justify-center">
                    <svg className="h-5 w-5" viewBox="0 0 24 24">
   <path
     d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -123,14 +125,17 @@ export default async function SettingsPage() {
   />
 </svg>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <p className="font-medium">Google</p>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-sm text-muted-foreground wrap-anywhere">
                       {session.user.email}
                     </p>
                   </div>
                 </div>
-                <Badge variant={hasLogin("google") ? "default" : "secondary"}>
+                <Badge
+                  variant={hasLogin("google") ? "default" : "secondary"}
+                  className="shrink-0"
+                >
                   {hasLogin("google") ? "Connected" : "Not connected"}
                 </Badge>
               </div>

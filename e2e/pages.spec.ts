@@ -1,0 +1,140 @@
+// What a page must get right whatever it says: it fits a small phone, it can be
+// read and used by everyone, and it doesn't wait for scripts to appear.
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page } from "@playwright/test";
+import { APP_URL } from "./settings";
+import { newAddress, PASSWORD, signIn, signUp, test } from "./test";
+
+// The narrowest phone in common use.
+test.use({ viewport: { width: 360, height: 740 }, isMobile: true });
+
+/** Development tools, and the drawing of a CV, whose colour is the owner's choice. */
+const NOT_CHECKED = [
+  "nextjs-portal",
+  ".tsqd-parent-container",
+  "[data-cv-preview]",
+];
+
+async function expectGoodPage(page: Page) {
+  const tooWide = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth
+  );
+  expect.soft(tooWide, `${page.url()} scrolls sideways`).toBeLessThanOrEqual(0);
+
+  const axe = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]);
+  for (const part of NOT_CHECKED) axe.exclude(part);
+  const { violations } = await axe.analyze();
+  expect
+    .soft(
+      violations.flatMap(({ id, nodes }) =>
+        nodes.map((node) => `${id}: ${node.html}\n${node.failureSummary}`)
+      ),
+      page.url()
+    )
+    .toEqual([]);
+}
+
+test("public pages", async ({ page }) => {
+  for (const path of ["/", "/terms", "/register", "/login"]) {
+    await page.goto(path);
+    await expectGoodPage(page);
+  }
+
+  // The header's links are behind a menu, and work from any page that has it.
+  await page.goto("/terms");
+  await page.getByRole("button", { name: "Menu" }).click();
+  const menu = page.getByRole("navigation", { name: "Menu" });
+  await expectGoodPage(page);
+  await menu.getByRole("link", { name: "Pricing" }).click();
+  await page.waitForURL("**/#pricing");
+  await expect(menu).toBeHidden();
+  await expect(page.locator("#pricing")).toBeInViewport();
+});
+
+test("the landing page as it is sent", async ({ page }) => {
+  const html = await (await page.request.get("/")).text();
+  expect(html).toContain("<h1");
+  // Anything that fades in is invisible until every script has loaded.
+  expect(html).not.toContain("opacity:0");
+
+  const picture = html.match(/property="og:image" content="([^"]*)"/)?.[1];
+  expect(picture).toMatch(new RegExp(`^${APP_URL}/`));
+  const response = await page.request.get(picture!);
+  expect(response.headers()["content-type"]).toBe("image/png");
+  // WhatsApp leaves out a picture much bigger than this.
+  expect((await response.body()).length).toBeLessThan(600_000);
+});
+
+test("signed-in pages", async ({ page }) => {
+  const email = `a.long.address.that.will.not.fit.${newAddress()}`;
+  await signUp(page, email);
+  await signIn(page, email, PASSWORD);
+
+  // On a laptop the form scrolls beside the preview, and the page doesn't.
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/dashboard/cvs/new");
+  await expect(
+    page.getByRole("button", { name: "Next", exact: true })
+  ).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText("Live Preview")).toBeInViewport();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollHeight - window.innerHeight
+    )
+  ).toBeLessThanOrEqual(0);
+
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/dashboard/cvs/new");
+  const steps = [
+    "Template",
+    "Personal Info",
+    "Summary",
+    "Experience",
+    "Education",
+    "Skills",
+    "Review",
+  ];
+  for (const name of steps) {
+    const heading = page.getByRole("heading", { level: 2, name });
+    await expect(heading).toBeInViewport();
+    await expectGoodPage(page);
+
+    // Both ways on are in reach without scrolling, however long the step is.
+    const forward = name === "Review" ? "Save CV" : "Next";
+    for (const button of [forward, "Previous"]) {
+      await expect(
+        page.getByRole("button", { name: button, exact: true })
+      ).toBeInViewport({ ratio: 1 });
+    }
+    if (name !== "Review") {
+      await page.getByRole("button", { name: "Next", exact: true }).click();
+    }
+  }
+
+  // An empty CV isn't praised, and can't be saved.
+  await expect(page.getByText("Add your education")).toBeVisible();
+  await page.getByRole("button", { name: "Save CV" }).click();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Personal Info" })
+  ).toBeInViewport();
+  await page.getByLabel("Full Name").fill("Wanjiru Kamau");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Phone").fill("+254712345678");
+  await page.getByLabel("Location").fill("Nairobi, Kenya");
+  await page.getByRole("button", { name: "Save and exit" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "CV" })).toBeVisible();
+  await page.waitForURL(/\/dashboard\/cvs\/[0-9a-f-]{36}$/);
+
+  for (const path of [
+    "/dashboard",
+    "/dashboard/cvs",
+    "/dashboard/cover-letters/new",
+    "/dashboard/subscription",
+    "/dashboard/analytics",
+    "/profile",
+    "/settings",
+  ]) {
+    await page.goto(path);
+    await expectGoodPage(page);
+  }
+});

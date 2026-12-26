@@ -99,7 +99,7 @@ const list = {
 };
 
 const link = {
-  color: "#3b82f6",
+  color: "#1356ed",
   textDecoration: "underline",
 };
 

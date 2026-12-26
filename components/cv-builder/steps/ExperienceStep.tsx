@@ -142,6 +142,7 @@ export function ExperienceStep({ data, onChange }: ExperienceStepProps) {
                 <Button
                   variant="ghost"
                   size="sm"
+                  aria-label={`Edit ${exp.position || "this job"}`}
                   onClick={() => setEditingId(exp.id)}
                 >
                   <Icons.edit className="h-4 w-4" />
@@ -149,6 +150,7 @@ export function ExperienceStep({ data, onChange }: ExperienceStepProps) {
                 <Button
                   variant="ghost"
                   size="sm"
+                  aria-label={`Delete ${exp.position || "this job"}`}
                   onClick={() => handleDelete(exp.id)}
                 >
                   <Icons.trash className="h-4 w-4 text-destructive" />
@@ -357,7 +359,11 @@ export function ExperienceStep({ data, onChange }: ExperienceStepProps) {
                           <Badge variant="secondary" className="capitalize">
                             {type.replace("_", " ")}
                           </Badge>
-                          <Button size="sm" variant="ghost">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            aria-label={`Use the ${type.replace("_", " ")} version`}
+                          >
                             <Icons.check className="h-4 w-4" />
                           </Button>
                         </div>

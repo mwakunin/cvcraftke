@@ -211,6 +211,7 @@ export function CVPreview({ data, className }: CVPreviewProps) {
 
   return (
     <div
+      data-cv-preview
       className={cn("overflow-hidden rounded-md border bg-white shadow-sm", className)}
       style={{ containerType: "inline-size" }}
     >

@@ -9,6 +9,10 @@ import { Providers } from "./providers";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
+  // The sharing picture needs a full address, or WhatsApp can't fetch it.
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
+  ),
   title: {
     default: "CVCraft Kenya - AI-Powered CV & Portfolio Builder",
     template: "%s | CVCraft Kenya",

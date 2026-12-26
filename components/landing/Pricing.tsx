@@ -1,12 +1,9 @@
 // components/landing/Pricing.tsx
-"use client";
-
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Icons } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
 import Link from "next/link";
 import { FREE_TIER_LIMITS, PRODUCTS, formatKes } from "@/lib/plans";
 import { TEMPLATES } from "@/lib/templates";
@@ -93,75 +90,68 @@ export function Pricing() {
         </div>
 
         <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
-          {plans.map((plan, index) => (
-            <motion.div
+          {plans.map((plan) => (
+            <Card
               key={plan.name}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: index * 0.1 }}
-              viewport={{ once: true }}
+              className={cn(
+                "relative h-full flex flex-col",
+                plan.popular && "border-primary shadow-lg scale-105"
+              )}
             >
-              <Card
-                className={cn(
-                  "relative h-full flex flex-col",
-                  plan.popular && "border-primary shadow-lg scale-105"
-                )}
-              >
-                {plan.popular && (
-                  <div className="absolute -top-4 left-0 right-0 mx-auto w-fit">
-                    <Badge className="bg-primary">Most Popular</Badge>
-                  </div>
-                )}
+              {plan.popular && (
+                <div className="absolute -top-4 left-0 right-0 mx-auto w-fit">
+                  <Badge className="bg-primary">Most Popular</Badge>
+                </div>
+              )}
 
-                {plan.badge && (
-                  <div className="absolute -top-4 left-0 right-0 mx-auto w-fit">
-                    <Badge variant="secondary">{plan.badge}</Badge>
-                  </div>
-                )}
+              {plan.badge && (
+                <div className="absolute -top-4 left-0 right-0 mx-auto w-fit">
+                  <Badge variant="secondary">{plan.badge}</Badge>
+                </div>
+              )}
 
-                <CardHeader className="text-center pb-8 pt-12">
-                  <h3 className="text-2xl font-bold">{plan.name}</h3>
-                  <p className="text-muted-foreground mt-2">
-                    {plan.description}
-                  </p>
-                  <div className="mt-6">
-                    <span className="text-4xl font-bold">KES {plan.price}</span>
-                    <span className="text-muted-foreground">/{plan.period}</span>
-                  </div>
-                </CardHeader>
+              <CardHeader className="text-center pb-8 pt-12">
+                <h3 className="text-2xl font-bold">{plan.name}</h3>
+                <p className="text-muted-foreground mt-2">
+                  {plan.description}
+                </p>
+                <div className="mt-6">
+                  <span className="text-4xl font-bold">KES {plan.price}</span>
+                  <span className="text-muted-foreground">/{plan.period}</span>
+                </div>
+              </CardHeader>
 
-                <CardContent className="flex-1 space-y-4">
-                  <div className="space-y-3">
-                    {plan.features.map((feature) => (
-                      <div key={feature} className="flex items-start gap-2">
-                        <Icons.check className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-                        <span className="text-sm">{feature}</span>
-                      </div>
-                    ))}
-                    {plan.notIncluded.map((feature) => (
-                      <div key={feature} className="flex items-start gap-2">
-                        <Icons.x className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
-                        <span className="text-sm text-muted-foreground">
-                          {feature}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
+              <CardContent className="flex-1 space-y-4">
+                <div className="space-y-3">
+                  {plan.features.map((feature) => (
+                    <div key={feature} className="flex items-start gap-2">
+                      <Icons.check className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                      <span className="text-sm">{feature}</span>
+                    </div>
+                  ))}
+                  {plan.notIncluded.map((feature) => (
+                    <div key={feature} className="flex items-start gap-2">
+                      <Icons.x className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
+                      <span className="text-sm text-muted-foreground">
+                        {feature}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
 
-                <CardFooter>
-                  <Link href={plan.href} className="w-full">
-                    <Button
-                      className="w-full"
-                      variant={plan.popular ? "default" : "outline"}
-                      size="lg"
-                    >
-                      {plan.cta}
-                    </Button>
-                  </Link>
-                </CardFooter>
-              </Card>
-            </motion.div>
+              <CardFooter>
+                <Link href={plan.href} className="w-full">
+                  <Button
+                    className="w-full"
+                    variant={plan.popular ? "default" : "outline"}
+                    size="lg"
+                  >
+                    {plan.cta}
+                  </Button>
+                </Link>
+              </CardFooter>
+            </Card>
           ))}
         </div>
 

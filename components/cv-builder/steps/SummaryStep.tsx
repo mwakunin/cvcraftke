@@ -100,7 +100,7 @@ export function SummaryStep({ data, onChange, userTier }: SummaryStepProps) {
                 <p className="text-sm text-muted-foreground">
                   <Icons.info className="inline h-4 w-4 mr-1" />
                   Free plan: 3 AI enhancements per day.{" "}
-                  <a href="/dashboard/subscription" className="text-primary hover:underline">
+                  <a href="/dashboard/subscription" className="text-primary underline">
                     Upgrade for unlimited
                   </a>
                 </p>
@@ -135,7 +135,11 @@ export function SummaryStep({ data, onChange, userTier }: SummaryStepProps) {
                   <Badge variant="secondary" className="capitalize">
                     {type}
                   </Badge>
-                  <Button size="sm" variant="ghost">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label={`Use the ${type} version`}
+                  >
                     <Icons.check className="h-4 w-4" />
                   </Button>
                 </div>

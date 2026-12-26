@@ -175,18 +175,17 @@ function Stat({
   hint?: string;
 }) {
   return (
-    <Card>
-      <CardContent className="p-6">
-        <dt className="text-sm font-medium text-muted-foreground">{label}</dt>
-        <dd className="mt-2 text-3xl font-bold">
-          {typeof value === "number" ? (
-            value.toLocaleString("en-KE")
-          ) : (
-            <span className="text-xl font-semibold">{value}</span>
-          )}
-        </dd>
-        {hint && <dd className="mt-1 text-xs text-muted-foreground">{hint}</dd>}
-      </CardContent>
+    // One element deep: a <dl> only recognises its terms inside a single <div>.
+    <Card className="p-6">
+      <dt className="text-sm font-medium text-muted-foreground">{label}</dt>
+      <dd className="mt-2 text-3xl font-bold">
+        {typeof value === "number" ? (
+          value.toLocaleString("en-KE")
+        ) : (
+          <span className="text-xl font-semibold">{value}</span>
+        )}
+      </dd>
+      {hint && <dd className="mt-1 text-xs text-muted-foreground">{hint}</dd>}
     </Card>
   );
 }

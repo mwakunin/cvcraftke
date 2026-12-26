@@ -1,6 +1,4 @@
 // components/landing/FAQ.tsx
-"use client";
-
 import { FREE_TIER_LIMITS, formatKes, PRODUCTS } from "@/lib/plans";
 import { portfolioAddress } from "@/lib/portfolio-url";
 import { Badge } from "@/components/ui/badge";
@@ -99,7 +97,7 @@ export function FAQ() {
 
         <p className="text-center text-muted-foreground mt-12">
           Still have questions?{" "}
-          <a href="mailto:hello@cvcraft.co.ke" className="text-primary hover:underline">
+          <a href="mailto:hello@cvcraft.co.ke" className="text-primary underline">
             Contact our support team
           </a>
         </p>

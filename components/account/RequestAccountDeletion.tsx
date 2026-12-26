@@ -33,6 +33,7 @@ export function RequestAccountDeletion({ email }: { email: string }) {
   return (
     <Button
       variant="destructive"
+      className="h-auto min-h-9 whitespace-normal"
       onClick={handleClick}
       disabled={state === "sending"}
     >

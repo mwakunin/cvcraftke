@@ -1,8 +1,5 @@
 // components/landing/HowItWorks.tsx
-"use client";
-
 import { Badge } from "@/components/ui/badge";
-import { motion } from "framer-motion";
 import { TEMPLATES } from "@/lib/templates";
 
 const steps = [
@@ -51,12 +48,8 @@ export function HowItWorks() {
 
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
           {steps.map((step, index) => (
-            <motion.div
+            <div
               key={step.number}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: index * 0.1 }}
-              viewport={{ once: true }}
               className="relative"
             >
               {/* From this circle's edge, across the gap, to the next one */}
@@ -73,7 +66,7 @@ export function HowItWorks() {
                 <h3 className="text-xl font-semibold">{step.title}</h3>
                 <p className="text-muted-foreground">{step.description}</p>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>

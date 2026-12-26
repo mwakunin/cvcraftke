@@ -240,6 +240,15 @@ plus Go-Live review), and a scheduler pointed at `POST /api/payments/reconcile`.
 - [x] **49. Skill chips** added whatever was typed in the box, not the skill clicked.
 - [x] **50. Browser tests** of the main journey (sign up, confirm the email, build a CV, download it)
       and of replacing a forgotten password. CI runs them.
+- [x] **51. The app didn't fit a phone.** The CV builder's buttons were cut off, choosing a template
+      took five screens of scrolling, and settings scrolled sideways. The landing page had no menu, and
+      was blank until every script had loaded, because each part faded in. All fixed.
+- [x] **52. The last step praised an empty CV,** and "Save Draft" and "Publish CV" did the same thing.
+      It now lists what is missing, and there is one button.
+- [x] **53. Hard to read or use with a screen reader:** blue text and buttons below the contrast WCAG
+      asks for, buttons with no name, links marked only by colour. Browser tests check the main pages
+      on a small phone.
+- [x] **54. Links shared on WhatsApp had no picture.**
 
 ---
 

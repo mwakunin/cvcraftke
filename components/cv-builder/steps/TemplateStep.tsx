@@ -83,7 +83,7 @@ export function TemplateStep({
       )}
 
       {/* Templates grid. The server makes the real decision on save. */}
-      <div className="grid md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-2 gap-3 sm:gap-6">
         {visible.map((template) => {
           const isLocked = template.isPremium && isFree && cvCredits === 0;
           const isSelected = data.templateId === template.id;
@@ -96,20 +96,20 @@ export function TemplateStep({
                 isSelected && "ring-2 ring-primary"
               )}
             >
-              <CardContent className="p-4">
+              <CardContent className="p-2 sm:p-4">
                 <button
                   type="button"
                   disabled={isLocked}
                   aria-pressed={isSelected}
                   aria-label={`Use the ${template.name} template`}
                   onClick={() => onChange({ templateId: template.id })}
-                  className="relative mb-4 block aspect-[1/1.414] w-full overflow-hidden rounded-lg border bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="relative mb-2 block aspect-[1/1.414] w-full overflow-hidden rounded-lg border bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Image
                     src={templatePreviewPath(template.id)}
                     alt=""
                     fill
-                    sizes="(min-width: 768px) 360px, 100vw"
+                    sizes="(min-width: 768px) 360px, 50vw"
                     className={cn("object-cover", isLocked && "opacity-60")}
                   />
 
@@ -133,10 +133,12 @@ export function TemplateStep({
                   )}
                 </button>
 
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:gap-3">
                   <div>
-                    <h3 className="font-semibold">{template.name}</h3>
-                    <p className="text-sm text-muted-foreground">
+                    <h3 className="text-sm font-semibold sm:text-base">
+                      {template.name}
+                    </h3>
+                    <p className="hidden text-sm text-muted-foreground sm:block">
                       {template.description}
                     </p>
                   </div>

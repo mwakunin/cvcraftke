@@ -1,12 +1,9 @@
 // components/landing/Hero.tsx
-"use client";
-
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Icons } from "@/components/ui/icons";
-import { motion } from "framer-motion";
 import { formatKes, PRODUCTS } from "@/lib/plans";
 import { templatePreviewPath } from "@/lib/templates";
 
@@ -22,12 +19,7 @@ export function Hero() {
       <div className="container">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           {/* Left column - Text content */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="space-y-8"
-          >
+          <div className="space-y-8">
             <Badge variant="secondary" className="w-fit">
               <Icons.sparkles className="mr-2 h-3 w-3" />
               AI-Powered CV Builder
@@ -63,15 +55,10 @@ export function Hero() {
               Free to start, no card needed. A single CV without a watermark is
               KES {formatKes(PRODUCTS.single_cv.amountKes)} once, by M-Pesa.
             </p>
-          </motion.div>
+          </div>
 
           {/* Right column - CV preview */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-            className="relative"
-          >
+          <div className="relative">
             <Image
               src={templatePreviewPath("executive-bold")}
               alt="A sample CV made with CVCraft, in the Executive Bold template"
@@ -81,7 +68,7 @@ export function Hero() {
               sizes="(min-width: 1024px) 480px, 100vw"
               className="mx-auto h-auto w-full max-w-[480px] rounded-lg border bg-white shadow-2xl"
             />
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>
