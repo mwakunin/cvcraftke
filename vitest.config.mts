@@ -7,8 +7,8 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    // Unit tests only — pure logic, no database or network. The entitlement
-    // matrix is verified separately against a real database.
+    // No network. Tests that need a database use an in-memory Postgres built
+    // from the committed migrations — see lib/test/db.ts.
     include: ["lib/**/*.test.ts", "app/**/*.test.ts"],
   },
 });

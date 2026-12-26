@@ -2,6 +2,13 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
 
 const nextConfig: NextConfig = {
+  // The PDF renderer opens its fonts by path at run time, which the build can't
+  // see. Without this a serverless deployment has no fonts and every download
+  // fails. Any new route that calls generateCVPDF needs an entry.
+  outputFileTracingIncludes: {
+    "/api/cv/*/download": ["./lib/pdf/fonts/*.woff"],
+    "/api/portfolio/*/resume": ["./lib/pdf/fonts/*.woff"],
+  },
   images: {
     remotePatterns: [
       // Avatars served from object storage (lib/storage.ts).

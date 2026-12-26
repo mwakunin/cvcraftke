@@ -27,7 +27,8 @@ export function isMpesaConfigured(): boolean {
       process.env.MPESA_CONSUMER_SECRET &&
       process.env.MPESA_PASSKEY &&
       process.env.MPESA_SHORTCODE &&
-      process.env.MPESA_CALLBACK_URL
+      process.env.MPESA_CALLBACK_URL &&
+      process.env.MPESA_CALLBACK_SECRET
   );
 }
 
@@ -119,6 +120,19 @@ export interface StkPushResult {
   customerMessage: string;
 }
 
+/**
+ * Thrown when no prompt can have reached the customer's phone: we could not
+ * sign in to Daraja, or it refused the request. Any other error from `stkPush`
+ * (a timeout, say) is ambiguous — the prompt may be ringing — so the payment
+ * has to stay open for a callback.
+ */
+export class StkPushNotSentError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "StkPushNotSentError";
+  }
+}
+
 /** Daraja caps these two fields; over-long values are rejected. */
 const ACCOUNT_REFERENCE_MAX = 12;
 const TRANSACTION_DESC_MAX = 13;
@@ -127,12 +141,21 @@ export async function stkPush(params: StkPushParams): Promise<StkPushResult> {
   const ts = timestamp();
   const shortcode = requireEnv("MPESA_SHORTCODE");
 
+  let accessToken: string;
+  try {
+    accessToken = await getAccessToken();
+  } catch (error) {
+    throw new StkPushNotSentError("Could not sign in to M-Pesa", {
+      cause: error,
+    });
+  }
+
   const response = await fetch(
     `${baseUrl()}/mpesa/stkpush/v1/processrequest`,
     {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${await getAccessToken()}`,
+        Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/json",
       },
       cache: "no-store",
@@ -156,7 +179,7 @@ export async function stkPush(params: StkPushParams): Promise<StkPushResult> {
 
   // Daraja signals failure with ResponseCode !== "0", often on an HTTP 200.
   if (!response.ok || data.ResponseCode !== "0") {
-    throw new Error(
+    throw new StkPushNotSentError(
       `STK push rejected: ${data.errorMessage ?? data.ResponseDescription ?? JSON.stringify(data)}`
     );
   }
@@ -214,6 +237,26 @@ export async function stkQuery(
     resultCode: Number(data.ResultCode),
     resultDesc: data.ResultDesc ?? "",
   };
+}
+
+/**
+ * Result codes that mean a push is over. A query can also come back with "still
+ * processing" answers, and Safaricom adds codes over time, so anything not
+ * listed is treated as "don't know yet" rather than as a failure.
+ */
+const FINAL_RESULT_CODES: ReadonlySet<number> = new Set([
+  0, // paid
+  1, // insufficient balance
+  1019, // transaction expired
+  1025, // could not send the prompt
+  1032, // cancelled by the customer
+  1037, // no response from the phone
+  2001, // wrong PIN
+  9999, // could not send the prompt
+]);
+
+export function isConclusiveResultCode(code: number): boolean {
+  return FINAL_RESULT_CODES.has(code);
 }
 
 /**

@@ -1,86 +1,44 @@
-// lib/ai/cv-text.ts
-import type { cvs } from "@/lib/db/schema";
-
-type Cv = typeof cvs.$inferSelect;
+import { buildCvDocument, type CvSource } from "@/lib/cv-document";
+import { getTemplate } from "@/lib/templates";
 
 /**
  * Flatten a stored CV into the plain text the ATS prompt expects.
  *
- * Deliberately mirrors what actually reaches the PDF, so the score reflects the
- * document a recruiter's ATS would parse rather than the raw database row.
+ * Built from the same content and in the same order as the PDF, so the score
+ * reflects the document a recruiter's ATS would parse rather than the raw
+ * database row.
  */
-export function cvToPlainText(cv: Cv): string {
-  const lines: string[] = [];
+export function cvToPlainText(cv: CvSource): string {
+  const { name, contacts, links, sections } = buildCvDocument(cv);
+  const { main, side } = getTemplate(cv.templateId ?? undefined).design;
 
-  const info = cv.personalInfo;
-  lines.push(info.fullName);
-  lines.push(
-    [info.email, info.phone, info.location].filter(Boolean).join(" | ")
-  );
+  const lines = [name, contacts.join(" | "), links.join(" | ")];
 
-  const links = [info.linkedIn, info.website, info.github].filter(Boolean);
-  if (links.length) lines.push(links.join(" | "));
+  for (const id of [...main, ...side]) {
+    const section = sections[id];
+    if (!section) continue;
 
-  if (cv.summary) {
-    lines.push("", "PROFESSIONAL SUMMARY", cv.summary);
-  }
+    lines.push("", section.title.toUpperCase());
+    if (section.text) lines.push(section.text);
 
-  if (cv.experience?.length) {
-    lines.push("", "WORK EXPERIENCE");
-    for (const job of cv.experience) {
+    for (const entry of section.entries ?? []) {
       lines.push(
-        `${job.position} — ${job.company}${job.location ? `, ${job.location}` : ""}`
+        [entry.heading, entry.detail].filter(Boolean).join(" — "),
+        entry.dates,
+        entry.text,
+        ...entry.bullets.map((bullet) => `- ${bullet}`)
       );
-      lines.push(`${job.startDate} - ${job.current ? "Present" : job.endDate ?? ""}`);
-      if (job.description) lines.push(job.description);
-      for (const achievement of job.achievements ?? []) {
-        lines.push(`- ${achievement}`);
-      }
-      lines.push("");
     }
-  }
 
-  if (cv.education?.length) {
-    lines.push("", "EDUCATION");
-    for (const edu of cv.education) {
-      lines.push(`${edu.degree} in ${edu.field} — ${edu.institution}`);
-      lines.push(`${edu.startDate} - ${edu.endDate ?? ""}${edu.grade ? ` | ${edu.grade}` : ""}`);
-    }
-  }
-
-  if (cv.skills) {
-    lines.push("", "SKILLS");
-    if (cv.skills.technical?.length) {
-      lines.push(`Technical: ${cv.skills.technical.join(", ")}`);
-    }
-    if (cv.skills.soft?.length) {
-      lines.push(`Soft: ${cv.skills.soft.join(", ")}`);
-    }
-    if (cv.skills.languages?.length) {
+    for (const group of section.groups ?? []) {
       lines.push(
-        `Languages: ${cv.skills.languages
-          .map((l) => `${l.language} (${l.proficiency})`)
-          .join(", ")}`
+        `${group.label ? `${group.label}: ` : ""}${group.items.join(", ")}`
       );
     }
   }
 
-  if (cv.certifications?.length) {
-    lines.push("", "CERTIFICATIONS");
-    for (const cert of cv.certifications) {
-      lines.push(`${cert.name} — ${cert.issuer} (${cert.date})`);
-    }
-  }
-
-  if (cv.projects?.length) {
-    lines.push("", "PROJECTS");
-    for (const project of cv.projects) {
-      lines.push(`${project.name}: ${project.description}`);
-      if (project.technologies?.length) {
-        lines.push(`Technologies: ${project.technologies.join(", ")}`);
-      }
-    }
-  }
-
-  return lines.join("\n").trim();
+  return lines
+    .filter((line, index) => line || lines[index + 1])
+    .join("\n")
+    .trim();
 }

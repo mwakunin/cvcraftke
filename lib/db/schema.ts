@@ -140,16 +140,20 @@ export const subscriptions = pgTable('subscriptions', {
  *
  * An STK push is asynchronous: it can succeed, fail, time out, or be abandoned
  * at the PIN prompt, and the result arrives later on an unauthenticated
- * callback. `checkoutRequestId` is the correlation key between our request and
- * that callback — the callback body is never trusted for amount, plan, or user;
- * those are read back from this row.
+ * callback. The row's own `id` is in the callback URL we give Safaricom, and
+ * `checkoutRequestId` must match too. The callback body is never trusted for
+ * amount, plan, or user; those are read back from this row.
  */
 export const payments = pgTable('payments', {
   id: uuid('id').primaryKey().defaultRandom(),
-  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
 
-  // Safaricom correlation IDs
-  checkoutRequestId: text('checkout_request_id').notNull().unique(),
+  // SET NULL, not CASCADE: transaction records are kept for seven years (see
+  // the privacy policy), so they have to outlive a deleted account.
+  userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
+
+  // Safaricom correlation IDs. Null until the push is accepted — the row is
+  // written first, so a payment can never exist that we have no record of.
+  checkoutRequestId: text('checkout_request_id').unique(),
   merchantRequestId: text('merchant_request_id'),
 
   // What we intended to sell — the source of truth on callback
@@ -164,6 +168,10 @@ export const payments = pgTable('payments', {
   resultCode: integer('result_code'),
   resultDesc: text('result_desc'),
   completedAt: timestamp('completed_at'),
+
+  // When the buyer actually received what they paid for. `success` with this
+  // still null means "paid but not delivered", and the sweep retries it.
+  fulfilledAt: timestamp('fulfilled_at'),
 
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at')
@@ -377,7 +385,9 @@ export const portfolios = pgTable("portfolios", {
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date()),
-});
+}, (table) => ({
+  userIdIdx: index("portfolio_user_id_idx").on(table.userId),
+}));
 
 export const portfolioAnalytics = pgTable("portfolio_analytics", {
   id: text("id").primaryKey().$defaultFn(() => nanoid()),
@@ -393,7 +403,12 @@ export const portfolioAnalytics = pgTable("portfolio_analytics", {
   
   createdAt: timestamp("created_at").notNull().defaultNow(),
 
-});
+}, (table) => ({
+  portfolioCreatedIdx: index("portfolio_analytics_portfolio_created_idx").on(
+    table.portfolioId,
+    table.createdAt
+  ),
+}));
 
 // ============================================
 // AI USAGE TRACKING

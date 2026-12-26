@@ -99,7 +99,7 @@ export default async function CVDetailPage({
 
       <div className="grid lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
-          <CVPreview data={cv as never} />
+          <CVPreview data={cv} />
         </div>
 
         <div className="space-y-6">

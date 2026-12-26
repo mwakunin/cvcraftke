@@ -1,4 +1,4 @@
-// components/dashboard/cvs/CVsList.tsx
+// components/cv/CVsList.tsx
 "use client";
 
 import { useState } from "react";
@@ -27,15 +27,10 @@ import {
 import { Icons } from "@/components/ui/icons";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
+import { CVPreview } from "@/components/cv-builder/CVPreview";
+import type { cvs as cvsTable } from "@/lib/db/schema";
 
-interface CV {
-  id: string;
-  title: string;
-  templateId: string;
-  accentColor: string;
-  updatedAt: Date;
-  atsScore: number | null;
-}
+type CV = typeof cvsTable.$inferSelect;
 
 interface CVsListProps {
   cvs: CV[];
@@ -69,18 +64,27 @@ export function CVsList({ cvs: initialCVs }: CVsListProps) {
     }
   };
 
-  const handleDuplicate = async (id: string) => {
+  const handleDuplicate = async (source: CV) => {
     try {
-      const response = await fetch(`/api/cv/${id}/duplicate`, {
+      const response = await fetch(`/api/cv/${source.id}/duplicate`, {
         method: "POST",
       });
+      const body = await response.json().catch(() => ({}));
 
       if (response.ok) {
-        const newCV = await response.json();
-        setCVs([newCV, ...cvs]);
+        // The route answers with the new id only.
+        const copy: CV = {
+          ...source,
+          id: body.data.id,
+          title: `${source.title} (copy)`,
+          atsScore: null,
+          updatedAt: new Date(),
+        };
+        setCVs([copy, ...cvs]);
         toast.success("CV duplicated successfully");
       } else {
-        toast.error("Failed to duplicate CV");
+        // Says when a copy needs its own unlock.
+        toast.error(body.error || "Failed to duplicate CV");
       }
     } catch {
       toast.error("An error occurred");
@@ -122,21 +126,6 @@ export function CVsList({ cvs: initialCVs }: CVsListProps) {
             className="pl-10"
           />
         </div>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline">
-              <Icons.filter className="mr-2 h-4 w-4" />
-              Filter
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem>All CVs</DropdownMenuItem>
-            <DropdownMenuItem>Recently Updated</DropdownMenuItem>
-            <DropdownMenuItem>High ATS Score</DropdownMenuItem>
-            <DropdownMenuItem>Favorites</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
       </div>
 
       {/* CVs Grid */}
@@ -145,17 +134,13 @@ export function CVsList({ cvs: initialCVs }: CVsListProps) {
           <Card key={cv.id} className="group hover:shadow-lg transition-all">
             <CardContent className="p-6 space-y-4">
               {/* Preview */}
-              <Link href={`/dashboard/cvs/${cv.id}`}>
-                <div className="relative aspect-[3/4] rounded-lg overflow-hidden bg-muted cursor-pointer">
-                  {/* Mock CV preview */}
-                  <div className="absolute inset-0 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-900" />
-                  
-                  {/* Overlay on hover */}
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                    <Button size="sm" variant="secondary">
-                      <Icons.eye className="mr-2 h-4 w-4" />
-                      View
-                    </Button>
+              <Link
+                href={`/dashboard/cvs/${cv.id}`}
+                aria-label={`View ${cv.title}`}
+              >
+                <div className="relative aspect-[3/4] rounded-lg overflow-hidden border bg-white">
+                  <div aria-hidden>
+                    <CVPreview data={cv} className="border-0 shadow-none" />
                   </div>
 
                   {/* ATS Score badge */}
@@ -200,17 +185,15 @@ export function CVsList({ cvs: initialCVs }: CVsListProps) {
                         View
                       </Link>
                     </DropdownMenuItem>
-                    <DropdownMenuItem>
-                      <Icons.download className="mr-2 h-4 w-4" />
-                      Download PDF
+                    <DropdownMenuItem asChild>
+                      <a href={`/api/cv/${cv.id}/download`}>
+                        <Icons.download className="mr-2 h-4 w-4" />
+                        Download PDF
+                      </a>
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleDuplicate(cv.id)}>
+                    <DropdownMenuItem onClick={() => handleDuplicate(cv)}>
                       <Icons.copy className="mr-2 h-4 w-4" />
                       Duplicate
-                    </DropdownMenuItem>
-                    <DropdownMenuItem>
-                      <Icons.share className="mr-2 h-4 w-4" />
-                      Share
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem

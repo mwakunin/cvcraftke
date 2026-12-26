@@ -6,6 +6,12 @@ import { useRouter } from "next/navigation";
 import { CVBuilderSteps } from "./CVBuilderSteps";
 import { CVPreview } from "./CVPreview";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Icons } from "@/components/ui/icons";
 import { toast } from "sonner";
 import type { CVFormData } from "@/lib/types/cv";
@@ -19,6 +25,11 @@ interface CVBuilderProps {
   initialData?: Partial<CVFormData>;
   /** This CV was bought outright with a KES 200 unlock. */
   isUnlocked?: boolean;
+  /**
+   * Unspent single-CV unlocks. Creating a CV on a premium template spends one;
+   * an existing CV is unlocked from its own page instead, so editing passes 0.
+   */
+  cvCredits?: number;
 }
 
 const STEPS = [
@@ -36,6 +47,7 @@ export function CVBuilder({
   cvId,
   initialData,
   isUnlocked = false,
+  cvCredits = 0,
 }: CVBuilderProps) {
   const router = useRouter();
   const isEditing = Boolean(cvId);
@@ -128,6 +140,7 @@ export function CVBuilder({
             data={cvData}
             onChange={handleDataChange}
             userTier={isUnlocked ? "unlocked" : userTier}
+            cvCredits={cvCredits}
           />
 
           {/* Navigation buttons */}
@@ -142,7 +155,11 @@ export function CVBuilder({
             </Button>
 
             <div className="flex gap-2">
-              <Button variant="outline" onClick={() => handleSave()}>
+              <Button
+                variant="outline"
+                onClick={() => handleSave()}
+                disabled={isSaving}
+              >
                 Save Draft
               </Button>
 
@@ -169,11 +186,22 @@ export function CVBuilder({
         <div className="sticky top-0 p-6 h-[calc(100vh-5rem)] overflow-y-auto">
           <div className="mb-4 flex items-center justify-between">
             <h3 className="font-semibold">Live Preview</h3>
-            <Button variant="ghost" size="sm">
-              <Icons.maximize className="h-4 w-4" />
-            </Button>
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="ghost" size="sm" aria-label="Enlarge preview">
+                  <Icons.maximize className="h-4 w-4" />
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-h-[95vh] max-w-4xl overflow-y-auto">
+                <DialogTitle>Preview</DialogTitle>
+                <CVPreview data={cvData} />
+              </DialogContent>
+            </Dialog>
           </div>
           <CVPreview data={cvData} />
+          <p className="mt-3 text-xs text-muted-foreground">
+            A longer CV is split into A4 pages when you download it.
+          </p>
         </div>
       </div>
     </div>

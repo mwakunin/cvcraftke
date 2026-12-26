@@ -9,15 +9,17 @@ export const metadata: Metadata = {
 };
 
 interface ResetPasswordPageProps {
-  searchParams: {
+  searchParams: Promise<{
     token?: string;
-  };
+  }>;
 }
 
-export default function ResetPasswordPage({
+export default async function ResetPasswordPage({
   searchParams,
 }: ResetPasswordPageProps) {
-  if (!searchParams.token) {
+  const { token } = await searchParams;
+
+  if (!token) {
     redirect("/forgot-password");
   }
 
@@ -33,7 +35,7 @@ export default function ResetPasswordPage({
           </p>
         </div>
 
-        <ResetPasswordForm token={searchParams.token} />
+        <ResetPasswordForm token={token} />
       </div>
     </div>
   );
