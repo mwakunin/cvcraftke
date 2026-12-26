@@ -1,5 +1,5 @@
 import type { SectionId } from "@/lib/templates";
-import type { CVFormData } from "@/lib/types/cv";
+import type { CVFormData, Experience } from "@/lib/types/cv";
 
 /**
  * What a CV says, separated from how a template draws it.
@@ -78,6 +78,16 @@ function dateRange(start: string, end: string | undefined, ongoing: boolean) {
 
 const capitalise = (word: string) =>
   word.charAt(0).toUpperCase() + word.slice(1);
+
+/** Jobs are listed in the order they were added, which may be oldest first. */
+function latestJob(jobs: Experience[]): Experience | undefined {
+  const ended = (job: Experience) => (job.current ? "9999" : clean(job.endDate));
+  return [...jobs].sort(
+    (a, b) =>
+      ended(b).localeCompare(ended(a)) ||
+      clean(b.startDate).localeCompare(clean(a.startDate))
+  )[0];
+}
 
 export function buildCvDocument(cv: CvSource): CvDocument {
   const info = cv.personalInfo;
@@ -192,7 +202,7 @@ export function buildCvDocument(cv: CvSource): CvDocument {
 
   return {
     name: clean(info?.fullName),
-    headline: clean(experience[0]?.position),
+    headline: clean(latestJob(experience)?.position),
     contacts: [info?.email, info?.phone, info?.location]
       .map(clean)
       .filter(Boolean),

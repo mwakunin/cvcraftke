@@ -109,19 +109,27 @@ export async function POST(req: NextRequest) {
       throw error;
     }
 
-    try {
-      await db
-        .update(payments)
-        .set({
-          checkoutRequestId: push.checkoutRequestId,
-          merchantRequestId: push.merchantRequestId,
-        })
-        .where(eq(payments.id, payment.id));
-    } catch (error) {
-      // The prompt is on the customer's phone, so carry on: the callback finds
-      // the row by id. Only the poll's direct query to Safaricom is lost.
-      Sentry.captureException(error, { extra: { paymentId: payment.id } });
-      console.error("Could not save the CheckoutRequestID:", error);
+    // Without this id the poll and the sweep can't ask Safaricom what happened,
+    // and only the callback is left. So it is worth more than one try.
+    for (let triesLeft = 2; triesLeft >= 0; triesLeft--) {
+      try {
+        await db
+          .update(payments)
+          .set({
+            checkoutRequestId: push.checkoutRequestId,
+            merchantRequestId: push.merchantRequestId,
+          })
+          .where(eq(payments.id, payment.id));
+        break;
+      } catch (error) {
+        if (triesLeft > 0) continue;
+        // The prompt is on the customer's phone, so carry on: the callback
+        // finds the row by our own id.
+        Sentry.captureException(error, {
+          extra: { paymentId: payment.id, checkoutRequestId: push.checkoutRequestId },
+        });
+        console.error("Could not save the CheckoutRequestID:", error);
+      }
     }
 
     return NextResponse.json({
