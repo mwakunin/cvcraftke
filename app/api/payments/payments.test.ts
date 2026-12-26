@@ -124,6 +124,8 @@ async function addPayment(values: Partial<typeof payments.$inferInsert> = {}) {
   return row;
 }
 
+const daysAgo = (days: number) => new Date(Date.now() - days * DAY);
+
 const getPayment = async (id: string) =>
   (await db.select().from(payments).where(eq(payments.id, id)))[0];
 
@@ -180,6 +182,22 @@ describe("starting a payment", () => {
     expect(mocks.stkPush.mock.calls[0][0].callbackUrl).toBe(
       `https://app.test/callback/${SECRET}/${body.paymentId}`
     );
+  });
+
+  it("tries again to save the id it needs for asking Safaricom", async () => {
+    mocks.stkPush.mockResolvedValue({
+      checkoutRequestId: CHECKOUT,
+      merchantRequestId: "m",
+      customerMessage: "ok",
+    });
+    const update = vi.spyOn(db, "update").mockImplementationOnce(() => {
+      throw new Error("connection lost");
+    });
+
+    const { paymentId } = await (await startPayment()).json();
+
+    update.mockRestore();
+    expect((await getPayment(paymentId)).checkoutRequestId).toBe(CHECKOUT);
   });
 
   it("closes the payment when Safaricom refuses the push", async () => {
@@ -370,16 +388,38 @@ describe("the reconciliation sweep", () => {
     expect(mocks.stkQuery).not.toHaveBeenCalled();
   });
 
-  it("gives up after a day, and a late callback still counts", async () => {
-    const { id } = await addPayment({ createdAt: new Date(Date.now() - 2 * DAY) });
-    mocks.stkQuery.mockRejectedValue(new Error("expired"));
+  it("gives up after a day on a push it can't ask about, and a late callback still counts", async () => {
+    const { id } = await addPayment({ createdAt: daysAgo(2), checkoutRequestId: null });
 
-    expect(await sweep()).toMatchObject({ abandoned: 1 });
+    expect(await sweep()).toMatchObject({ pendingChecked: 0, abandoned: 1 });
     expect((await getPayment(id)).status).toBe("failed");
 
     await sendCallback(id);
     expect((await getPayment(id)).status).toBe("success");
     expect(await daysLeft()).toBe(30);
+  });
+
+  it("keeps asking for a week while Safaricom has no answer", async () => {
+    const { id } = await addPayment({ createdAt: daysAgo(2) });
+    mocks.stkQuery.mockRejectedValueOnce(new Error("Daraja is down"));
+    expect(await sweep()).toMatchObject({ pendingChecked: 1, abandoned: 0 });
+
+    mocks.stkQuery.mockResolvedValueOnce(PAID);
+    expect(await sweep()).toMatchObject({ settled: 1, delivered: 1 });
+    expect((await getPayment(id)).status).toBe("success");
+  });
+
+  it("never gives up on a payment it didn't get round to asking about", async () => {
+    // One more than a sweep looks at, oldest first.
+    for (let i = 0; i <= 100; i++) {
+      await addPayment({ checkoutRequestId: `ws_${i}`, createdAt: daysAgo(200 - i) });
+    }
+    mocks.stkQuery.mockRejectedValue(new Error("no answer"));
+
+    expect(await sweep()).toMatchObject({ pendingChecked: 100, abandoned: 100 });
+
+    mocks.stkQuery.mockResolvedValue(PAID);
+    expect(await sweep()).toMatchObject({ pendingChecked: 1, settled: 1 });
   });
 });
 
